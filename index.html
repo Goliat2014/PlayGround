@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+  <title>Pokémon: Smaragd-Pfad</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <main class="game-shell">
+    <header class="topbar">
+      <div class="brand"><span class="brand-ball"></span><span>SMARAGD-PFAD</span></div>
+      <div class="badges">
+        <span class="badge"><b id="caughtCount">0</b> gefangen</span>
+        <span class="badge"><b id="winCount">0</b> Siege</span>
+      </div>
+    </header>
+
+    <section class="stage-wrap">
+      <canvas id="world" width="960" height="640" aria-label="Spielwelt"></canvas>
+      <div id="toast" class="toast hidden"></div>
+
+      <div id="titleScreen" class="overlay">
+        <div class="title-card">
+          <div class="pokeball-logo"><i></i></div>
+          <p class="eyebrow">NEUES ABENTEUER</p>
+          <h1>Smaragd-Pfad</h1>
+          <p>Erkunde die Region, finde wilde Pokémon und fordere Arenaleiter heraus.</p>
+          <button id="startBtn" class="primary-btn">Abenteuer starten <span>▶</span></button>
+        </div>
+      </div>
+
+      <div id="battleScreen" class="battle hidden">
+        <div class="battle-bg"></div>
+        <div class="enemy-card">
+          <span id="enemyName">Wildes Pokémon</span>
+          <div class="hp-track"><i id="enemyHp"></i></div>
+        </div>
+        <div id="enemySprite" class="enemy-sprite"></div>
+        <div id="playerSprite" class="player-sprite"></div>
+        <div class="player-card">
+          <span id="playerName">GLUMANDA</span>
+          <div class="hp-track"><i id="playerHp"></i></div>
+        </div>
+        <div class="battle-menu">
+          <div id="battleText" class="battle-text">Was soll GLUMANDA tun?</div>
+          <div id="battleActions" class="battle-actions">
+            <button data-action="attack">⚔ Angriff</button>
+            <button data-action="catch">● Fangen</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="controls">
+      <div class="dpad" aria-label="Steuerung">
+        <button class="up" data-dir="up">▲</button>
+        <button class="left" data-dir="left">◀</button>
+        <button class="down" data-dir="down">▼</button>
+        <button class="right" data-dir="right">▶</button>
+      </div>
+      <div class="action-help"><span><kbd>WASD</kbd> Bewegen</span><span><kbd>E</kbd> Interagieren</span></div>
+      <button id="mobileA" class="a-btn">A</button>
+    </footer>
+  </main>
+  <script src="game.js"></script>
+</body>
+</html>
