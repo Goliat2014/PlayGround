@@ -1,27 +1,1574 @@
 {
-  "schema_version": 1,
-  "elements": ["Fire", "Water", "Cyber", "Earth", "Shadow-Dragon", "Solar-Phoenix"],
+  "schema_version": 2,
+  "elements": [
+    "Fire",
+    "Water",
+    "Cyber",
+    "Earth",
+    "Shadow-Dragon",
+    "Solar-Phoenix",
+    "Wind"
+  ],
   "type_chart": {
-    "Fire": {"Fire": 0.5, "Water": 0.5, "Cyber": 1.0, "Earth": 1.0, "Shadow-Dragon": 1.0, "Solar-Phoenix": 0.5},
-    "Water": {"Fire": 2.0, "Water": 0.5, "Cyber": 1.0, "Earth": 2.0, "Shadow-Dragon": 1.0, "Solar-Phoenix": 1.0},
-    "Cyber": {"Fire": 1.0, "Water": 1.0, "Cyber": 0.5, "Earth": 0.5, "Shadow-Dragon": 2.0, "Solar-Phoenix": 1.0},
-    "Earth": {"Fire": 2.0, "Water": 0.5, "Cyber": 2.0, "Earth": 0.5, "Shadow-Dragon": 1.0, "Solar-Phoenix": 1.0},
-    "Shadow-Dragon": {"Fire": 1.0, "Water": 1.0, "Cyber": 0.5, "Earth": 1.0, "Shadow-Dragon": 2.0, "Solar-Phoenix": 0.5},
-    "Solar-Phoenix": {"Fire": 2.0, "Water": 1.0, "Cyber": 1.0, "Earth": 1.0, "Shadow-Dragon": 2.0, "Solar-Phoenix": 0.5}
+    "Fire": {
+      "Fire": 0.5,
+      "Water": 0.5,
+      "Cyber": 1,
+      "Earth": 1,
+      "Shadow-Dragon": 1,
+      "Solar-Phoenix": 0.5,
+      "Wind": 2
+    },
+    "Water": {
+      "Fire": 2,
+      "Water": 0.5,
+      "Cyber": 1,
+      "Earth": 2,
+      "Shadow-Dragon": 1,
+      "Solar-Phoenix": 1,
+      "Wind": 0.5
+    },
+    "Cyber": {
+      "Fire": 1,
+      "Water": 1,
+      "Cyber": 0.5,
+      "Earth": 0.5,
+      "Shadow-Dragon": 2,
+      "Solar-Phoenix": 1,
+      "Wind": 1
+    },
+    "Earth": {
+      "Fire": 2,
+      "Water": 0.5,
+      "Cyber": 2,
+      "Earth": 0.5,
+      "Shadow-Dragon": 1,
+      "Solar-Phoenix": 1,
+      "Wind": 0.5
+    },
+    "Shadow-Dragon": {
+      "Fire": 1,
+      "Water": 1,
+      "Cyber": 0.5,
+      "Earth": 1,
+      "Shadow-Dragon": 2,
+      "Solar-Phoenix": 0.5,
+      "Wind": 1
+    },
+    "Solar-Phoenix": {
+      "Fire": 2,
+      "Water": 1,
+      "Cyber": 1,
+      "Earth": 1,
+      "Shadow-Dragon": 2,
+      "Solar-Phoenix": 0.5,
+      "Wind": 0.5
+    },
+    "Wind": {
+      "Fire": 0.5,
+      "Water": 2,
+      "Cyber": 1,
+      "Earth": 2,
+      "Shadow-Dragon": 1,
+      "Solar-Phoenix": 2,
+      "Wind": 0.5
+    }
   },
-  "disc_tiers": {"Standard Disc": 1.0, "Cyber-Lock Disc": 2.0, "Sovereign Gold Disc": 4.0},
+  "disc_tiers": {
+    "Standard Disc": 1.0,
+    "Cyber-Lock Disc": 2.0,
+    "Sovereign Gold Disc": 4.0
+  },
   "creatures": [
-    {"id":"circuit_wyrmling","name":"Circuit Wyrmling","line":"Cyber-Dragon","stage":1,"elements":["Cyber","Shadow-Dragon"],"base_stats":{"HP":42,"ATK":54,"DEF":38,"SPD":52},"passive_ability":"Static Veil: the first Cyber move received each battle deals 20% less damage.","evolution_level":16,"evolves_into":"neon_drake","growth_rate":"Swift","capture_rate":0.72,"visual_description":"A small obsidian drake with a luminous cyan spine, segmented tail, and a glassy horn shaped like a circuit fork.","moves":[{"name":"Pulse Claw","element":"Cyber","power":42,"accuracy":100,"energy_cost":2,"status_effect":"none"},{"name":"Umbral Peck","element":"Shadow-Dragon","power":48,"accuracy":95,"energy_cost":2,"status_effect":"none"},{"name":"Static Snare","element":"Cyber","power":0,"accuracy":90,"energy_cost":3,"status_effect":"slow:2"},{"name":"Scale Guard","element":"Earth","power":0,"accuracy":100,"energy_cost":2,"status_effect":"guard:1"}]},
-    {"id":"neon_drake","name":"Neon Drake","line":"Cyber-Dragon","stage":2,"elements":["Cyber","Shadow-Dragon"],"base_stats":{"HP":66,"ATK":76,"DEF":62,"SPD":73},"passive_ability":"Static Veil: the first Cyber move received each battle deals 20% less damage.","evolution_level":36,"evolves_into":"sovereign_cyberwyrm","growth_rate":"Swift","capture_rate":0.42,"visual_description":"A sleek quadruped dragon armored in black chrome, with cyan data-streams flowing beneath translucent scales.","moves":[{"name":"Pulse Claw","element":"Cyber","power":54,"accuracy":100,"energy_cost":2,"status_effect":"none"},{"name":"Umbral Lance","element":"Shadow-Dragon","power":68,"accuracy":92,"energy_cost":3,"status_effect":"none"},{"name":"Static Snare","element":"Cyber","power":0,"accuracy":95,"energy_cost":3,"status_effect":"slow:2"},{"name":"Null Field","element":"Shadow-Dragon","power":0,"accuracy":90,"energy_cost":3,"status_effect":"weaken:2"}]},
-    {"id":"sovereign_cyberwyrm","name":"Sovereign Cyberwyrm","line":"Cyber-Dragon","stage":3,"elements":["Cyber","Shadow-Dragon"],"base_stats":{"HP":96,"ATK":108,"DEF":88,"SPD":102},"passive_ability":"Sovereign Protocol: gains 10% speed while above half HP.","evolution_level":null,"evolves_into":null,"growth_rate":"Balanced","capture_rate":0.18,"visual_description":"A towering six-winged wyrm whose black-gold plates orbit a cyan core, trailing a star-map of living code.","moves":[{"name":"Aether Circuit","element":"Cyber","power":78,"accuracy":100,"energy_cost":3,"status_effect":"none"},{"name":"Voidbreaker","element":"Shadow-Dragon","power":92,"accuracy":90,"energy_cost":4,"status_effect":"none"},{"name":"Static Snare","element":"Cyber","power":0,"accuracy":95,"energy_cost":3,"status_effect":"slow:2"},{"name":"Sovereign Guard","element":"Shadow-Dragon","power":0,"accuracy":100,"energy_cost":3,"status_effect":"guard:2"}]},
-    {"id":"ash_chick","name":"Ash Chick","line":"Pharaoh-Phoenix","stage":1,"elements":["Fire","Solar-Phoenix"],"base_stats":{"HP":48,"ATK":50,"DEF":42,"SPD":50},"passive_ability":"Kindle: Fire attacks gain 10% power below half HP.","evolution_level":16,"evolves_into":"sun_scarab","growth_rate":"Balanced","capture_rate":0.72,"visual_description":"A round ember-colored hatchling with a tiny gilded beak and hieroglyph-like light on its wings.","moves":[{"name":"Cinder Dart","element":"Fire","power":44,"accuracy":100,"energy_cost":2,"status_effect":"none"},{"name":"Dawn Flare","element":"Solar-Phoenix","power":50,"accuracy":95,"energy_cost":2,"status_effect":"none"},{"name":"Warm Rebirth","element":"Solar-Phoenix","power":0,"accuracy":100,"energy_cost":3,"status_effect":"heal:20"},{"name":"Soot Veil","element":"Fire","power":0,"accuracy":90,"energy_cost":2,"status_effect":"weaken:1"}]},
-    {"id":"sun_scarab","name":"Sun Scarab","line":"Pharaoh-Phoenix","stage":2,"elements":["Fire","Solar-Phoenix"],"base_stats":{"HP":72,"ATK":74,"DEF":66,"SPD":70},"passive_ability":"Kindle: Fire attacks gain 10% power below half HP.","evolution_level":36,"evolves_into":"pharaoh_phoenix","growth_rate":"Balanced","capture_rate":0.42,"visual_description":"A proud avian guardian with obsidian feathers, a radiant gold carapace, and a sun-disc crest.","moves":[{"name":"Cinder Dart","element":"Fire","power":58,"accuracy":100,"energy_cost":2,"status_effect":"none"},{"name":"Solar Talon","element":"Solar-Phoenix","power":72,"accuracy":95,"energy_cost":3,"status_effect":"none"},{"name":"Warm Rebirth","element":"Solar-Phoenix","power":0,"accuracy":100,"energy_cost":3,"status_effect":"heal:28"},{"name":"Ashen Bind","element":"Fire","power":0,"accuracy":90,"energy_cost":3,"status_effect":"burn:2"}]},
-    {"id":"pharaoh_phoenix","name":"Pharaoh Phoenix","line":"Pharaoh-Phoenix","stage":3,"elements":["Fire","Solar-Phoenix"],"base_stats":{"HP":104,"ATK":102,"DEF":92,"SPD":96},"passive_ability":"Solar Rebirth: once per battle, survive a lethal hit at 1 HP and restore 15% max HP at turn end.","evolution_level":null,"evolves_into":null,"growth_rate":"Swift","capture_rate":0.18,"visual_description":"A colossal phoenix with a black-gold funerary crown, solar wings, and a flowing tail of white-hot feathers.","moves":[{"name":"Crownfire","element":"Fire","power":80,"accuracy":100,"energy_cost":3,"status_effect":"none"},{"name":"Solar Judgment","element":"Solar-Phoenix","power":96,"accuracy":90,"energy_cost":4,"status_effect":"none"},{"name":"Warm Rebirth","element":"Solar-Phoenix","power":0,"accuracy":100,"energy_cost":4,"status_effect":"heal:35"},{"name":"Ashen Bind","element":"Fire","power":0,"accuracy":92,"energy_cost":3,"status_effect":"burn:2"}]},
-    {"id":"basalt_pup","name":"Basalt Pup","line":"Obsidian-Titan","stage":1,"elements":["Earth","Shadow-Dragon"],"base_stats":{"HP":58,"ATK":52,"DEF":58,"SPD":32},"passive_ability":"Bedrock: takes 15% less damage while above 75% HP.","evolution_level":16,"evolves_into":"obsidian_guardian","growth_rate":"Balanced","capture_rate":0.68,"visual_description":"A squat stone hound with a molten-gold crack across its forehead and two small dragon horns.","moves":[{"name":"Shard Bite","element":"Earth","power":48,"accuracy":100,"energy_cost":2,"status_effect":"none"},{"name":"Gloom Claw","element":"Shadow-Dragon","power":50,"accuracy":95,"energy_cost":2,"status_effect":"none"},{"name":"Faultline","element":"Earth","power":0,"accuracy":90,"energy_cost":3,"status_effect":"slow:2"},{"name":"Stone Shell","element":"Earth","power":0,"accuracy":100,"energy_cost":2,"status_effect":"guard:1"}]},
-    {"id":"obsidian_guardian","name":"Obsidian Guardian","line":"Obsidian-Titan","stage":2,"elements":["Earth","Shadow-Dragon"],"base_stats":{"HP":88,"ATK":78,"DEF":92,"SPD":48},"passive_ability":"Bedrock: takes 15% less damage while above 75% HP.","evolution_level":36,"evolves_into":"obsidian_titan","growth_rate":"Balanced","capture_rate":0.38,"visual_description":"A broad-shouldered sentinel of polished basalt, with gold seams and a shadowy mane of floating shards.","moves":[{"name":"Shard Bite","element":"Earth","power":62,"accuracy":100,"energy_cost":2,"status_effect":"none"},{"name":"Gloom Maul","element":"Shadow-Dragon","power":72,"accuracy":92,"energy_cost":3,"status_effect":"none"},{"name":"Faultline","element":"Earth","power":0,"accuracy":95,"energy_cost":3,"status_effect":"slow:2"},{"name":"Stone Shell","element":"Earth","power":0,"accuracy":100,"energy_cost":3,"status_effect":"guard:2"}]},
-    {"id":"obsidian_titan","name":"Obsidian Titan","line":"Obsidian-Titan","stage":3,"elements":["Earth","Shadow-Dragon"],"base_stats":{"HP":132,"ATK":110,"DEF":128,"SPD":54},"passive_ability":"World Anchor: cannot be slowed and reduces super-effective damage by 10%.","evolution_level":null,"evolves_into":null,"growth_rate":"Apex","capture_rate":0.16,"visual_description":"A mountain-sized titan wrapped in black plates, a gold-lit core visible through its chest, and a crown of stone horns.","moves":[{"name":"Continental Fist","element":"Earth","power":88,"accuracy":100,"energy_cost":3,"status_effect":"none"},{"name":"Eclipse Rend","element":"Shadow-Dragon","power":98,"accuracy":90,"energy_cost":4,"status_effect":"none"},{"name":"Faultline","element":"Earth","power":0,"accuracy":95,"energy_cost":3,"status_effect":"slow:2"},{"name":"World Anchor","element":"Earth","power":0,"accuracy":100,"energy_cost":4,"status_effect":"guard:2"}]},
-    {"id":"nox_crowned","name":"Nox, Crowned Maw","line":"Apex Raid","stage":1,"elements":["Shadow-Dragon","Cyber"],"base_stats":{"HP":240,"ATK":126,"DEF":110,"SPD":82},"passive_ability":"Raid Apex: phase shifts at 70% and 35% HP; immune to capture and control effects.","evolution_level":null,"evolves_into":null,"growth_rate":"Apex","capture_rate":0.0,"visual_description":"A colossal void dragon with a crown of broken satellites and a starless maw ringed in black-gold teeth.","moves":[{"name":"Event Horizon","element":"Shadow-Dragon","power":100,"accuracy":95,"energy_cost":4,"status_effect":"none"},{"name":"Blackout Surge","element":"Cyber","power":82,"accuracy":100,"energy_cost":3,"status_effect":"weaken:2"},{"name":"Gravitic Pin","element":"Shadow-Dragon","power":0,"accuracy":90,"energy_cost":3,"status_effect":"slow:2"},{"name":"Void Mantle","element":"Cyber","power":0,"accuracy":100,"energy_cost":4,"status_effect":"guard:2"}]},
-    {"id":"heliarch_prime","name":"Heliarch Prime","line":"Apex Raid","stage":1,"elements":["Solar-Phoenix","Fire"],"base_stats":{"HP":220,"ATK":138,"DEF":96,"SPD":112},"passive_ability":"Raid Apex: phase shifts at 70% and 35% HP; immune to capture and control effects.","evolution_level":null,"evolves_into":null,"growth_rate":"Apex","capture_rate":0.0,"visual_description":"A radiant black-gold phoenix monarch, its six solar wings casting geometric shadows across the arena.","moves":[{"name":"Supernova Dive","element":"Solar-Phoenix","power":108,"accuracy":90,"energy_cost":4,"status_effect":"none"},{"name":"Crownfire","element":"Fire","power":90,"accuracy":100,"energy_cost":3,"status_effect":"burn:2"},{"name":"Solar Lock","element":"Solar-Phoenix","power":0,"accuracy":90,"energy_cost":3,"status_effect":"weaken:2"},{"name":"Corona Guard","element":"Fire","power":0,"accuracy":100,"energy_cost":4,"status_effect":"guard:2"}]},
-    {"id":"thalassa_abyssal","name":"Thalassa, Abyssal Engine","line":"Apex Raid","stage":1,"elements":["Water","Earth"],"base_stats":{"HP":280,"ATK":112,"DEF":142,"SPD":62},"passive_ability":"Raid Apex: phase shifts at 70% and 35% HP; immune to capture and control effects.","evolution_level":null,"evolves_into":null,"growth_rate":"Apex","capture_rate":0.0,"visual_description":"A leviathan machine buried in a floating ring of water, with obsidian armor and a luminous gold reactor eye.","moves":[{"name":"Tidal Cataclysm","element":"Water","power":104,"accuracy":95,"energy_cost":4,"status_effect":"none"},{"name":"Rift Slam","element":"Earth","power":92,"accuracy":100,"energy_cost":3,"status_effect":"slow:2"},{"name":"Abyssal Pressure","element":"Water","power":0,"accuracy":90,"energy_cost":3,"status_effect":"weaken:2"},{"name":"Trench Bastion","element":"Earth","power":0,"accuracy":100,"energy_cost":4,"status_effect":"guard:2"}]}
-  ]
+    {
+      "id": "circuit_wyrmling",
+      "name": "Circuit Wyrmling",
+      "line": "Circuit-Dragon",
+      "stage": 1,
+      "elements": [
+        "Cyber",
+        "Shadow-Dragon"
+      ],
+      "base_stats": {
+        "HP": 42,
+        "ATK": 54,
+        "DEF": 38,
+        "SPD": 52
+      },
+      "passive_ability": "Static Veil: the first Cyber move received each battle deals 20% less damage.",
+      "evolution_level": 16,
+      "evolves_into": "neon_drake",
+      "growth_rate": "Swift",
+      "capture_rate": 0.72,
+      "visual_description": "Small obsidian drake with cyan circuit spines.",
+      "moves": [
+        {
+          "name": "Pulse Claw",
+          "element": "Cyber",
+          "power": 42,
+          "accuracy": 100,
+          "energy_cost": 2,
+          "status_effect": "none"
+        },
+        {
+          "name": "Umbral Peck",
+          "element": "Shadow-Dragon",
+          "power": 48,
+          "accuracy": 95,
+          "energy_cost": 2,
+          "status_effect": "none"
+        },
+        {
+          "name": "Static Snare",
+          "element": "Cyber",
+          "power": 0,
+          "accuracy": 90,
+          "energy_cost": 3,
+          "status_effect": "slow:2"
+        },
+        {
+          "name": "Scale Guard",
+          "element": "Earth",
+          "power": 0,
+          "accuracy": 100,
+          "energy_cost": 2,
+          "status_effect": "guard:1"
+        }
+      ]
+    },
+    {
+      "id": "neon_drake",
+      "name": "Neon Drake",
+      "line": "Circuit-Dragon",
+      "stage": 2,
+      "elements": [
+        "Cyber",
+        "Shadow-Dragon"
+      ],
+      "base_stats": {
+        "HP": 66,
+        "ATK": 76,
+        "DEF": 62,
+        "SPD": 73
+      },
+      "passive_ability": "Static Veil: the first Cyber move received each battle deals 20% less damage.",
+      "evolution_level": 36,
+      "evolves_into": "sovereign_cyberwyrm",
+      "growth_rate": "Swift",
+      "capture_rate": 0.42,
+      "visual_description": "Sleek black-chrome quadruped with cyan data streams.",
+      "moves": [
+        {
+          "name": "Pulse Claw",
+          "element": "Cyber",
+          "power": 54,
+          "accuracy": 100,
+          "energy_cost": 2,
+          "status_effect": "none"
+        },
+        {
+          "name": "Umbral Lance",
+          "element": "Shadow-Dragon",
+          "power": 68,
+          "accuracy": 92,
+          "energy_cost": 3,
+          "status_effect": "none"
+        },
+        {
+          "name": "Static Snare",
+          "element": "Cyber",
+          "power": 0,
+          "accuracy": 95,
+          "energy_cost": 3,
+          "status_effect": "slow:2"
+        },
+        {
+          "name": "Null Field",
+          "element": "Shadow-Dragon",
+          "power": 0,
+          "accuracy": 90,
+          "energy_cost": 3,
+          "status_effect": "weaken:2"
+        }
+      ]
+    },
+    {
+      "id": "sovereign_cyberwyrm",
+      "name": "Sovereign Cyberwyrm",
+      "line": "Circuit-Dragon",
+      "stage": 3,
+      "elements": [
+        "Cyber",
+        "Shadow-Dragon"
+      ],
+      "base_stats": {
+        "HP": 96,
+        "ATK": 108,
+        "DEF": 88,
+        "SPD": 102
+      },
+      "passive_ability": "Sovereign Protocol: gains 10% speed above half HP.",
+      "evolution_level": null,
+      "evolves_into": null,
+      "growth_rate": "Balanced",
+      "capture_rate": 0.18,
+      "visual_description": "Six-winged wyrm with a cyan core and orbiting black-gold plates.",
+      "moves": [
+        {
+          "name": "Aether Circuit",
+          "element": "Cyber",
+          "power": 78,
+          "accuracy": 100,
+          "energy_cost": 2,
+          "status_effect": "none"
+        },
+        {
+          "name": "Voidbreaker",
+          "element": "Shadow-Dragon",
+          "power": 92,
+          "accuracy": 90,
+          "energy_cost": 4,
+          "status_effect": "none"
+        },
+        {
+          "name": "Static Snare",
+          "element": "Cyber",
+          "power": 0,
+          "accuracy": 95,
+          "energy_cost": 3,
+          "status_effect": "slow:2"
+        },
+        {
+          "name": "Sovereign Guard",
+          "element": "Shadow-Dragon",
+          "power": 0,
+          "accuracy": 100,
+          "energy_cost": 3,
+          "status_effect": "guard:2"
+        }
+      ]
+    },
+    {
+      "id": "ash_chick",
+      "name": "Ash Chick",
+      "line": "Sunbird-Phoenix",
+      "stage": 1,
+      "elements": [
+        "Fire",
+        "Solar-Phoenix"
+      ],
+      "base_stats": {
+        "HP": 48,
+        "ATK": 50,
+        "DEF": 42,
+        "SPD": 50
+      },
+      "passive_ability": "Kindle: Fire attacks gain 10% power below half HP.",
+      "evolution_level": 16,
+      "evolves_into": "sun_scarab",
+      "growth_rate": "Balanced",
+      "capture_rate": 0.72,
+      "visual_description": "Round ember hatchling with gilded beak and glowing wings.",
+      "moves": [
+        {
+          "name": "Cinder Dart",
+          "element": "Fire",
+          "power": 44,
+          "accuracy": 100,
+          "energy_cost": 2,
+          "status_effect": "none"
+        },
+        {
+          "name": "Dawn Flare",
+          "element": "Solar-Phoenix",
+          "power": 50,
+          "accuracy": 95,
+          "energy_cost": 2,
+          "status_effect": "none"
+        },
+        {
+          "name": "Warm Rebirth",
+          "element": "Solar-Phoenix",
+          "power": 0,
+          "accuracy": 100,
+          "energy_cost": 3,
+          "status_effect": "heal:20"
+        },
+        {
+          "name": "Soot Veil",
+          "element": "Fire",
+          "power": 0,
+          "accuracy": 90,
+          "energy_cost": 2,
+          "status_effect": "weaken:1"
+        }
+      ]
+    },
+    {
+      "id": "sun_scarab",
+      "name": "Sun Scarab",
+      "line": "Sunbird-Phoenix",
+      "stage": 2,
+      "elements": [
+        "Fire",
+        "Solar-Phoenix"
+      ],
+      "base_stats": {
+        "HP": 72,
+        "ATK": 74,
+        "DEF": 66,
+        "SPD": 70
+      },
+      "passive_ability": "Kindle: Fire attacks gain 10% power below half HP.",
+      "evolution_level": 36,
+      "evolves_into": "pharaoh_phoenix",
+      "growth_rate": "Balanced",
+      "capture_rate": 0.42,
+      "visual_description": "Avian guardian with obsidian feathers and a gold sun-disc crest.",
+      "moves": [
+        {
+          "name": "Cinder Dart",
+          "element": "Fire",
+          "power": 58,
+          "accuracy": 100,
+          "energy_cost": 2,
+          "status_effect": "none"
+        },
+        {
+          "name": "Solar Talon",
+          "element": "Solar-Phoenix",
+          "power": 72,
+          "accuracy": 95,
+          "energy_cost": 3,
+          "status_effect": "none"
+        },
+        {
+          "name": "Warm Rebirth",
+          "element": "Solar-Phoenix",
+          "power": 0,
+          "accuracy": 100,
+          "energy_cost": 3,
+          "status_effect": "heal:28"
+        },
+        {
+          "name": "Ashen Bind",
+          "element": "Fire",
+          "power": 0,
+          "accuracy": 90,
+          "energy_cost": 3,
+          "status_effect": "burn:2"
+        }
+      ]
+    },
+    {
+      "id": "pharaoh_phoenix",
+      "name": "Pharaoh Phoenix",
+      "line": "Sunbird-Phoenix",
+      "stage": 3,
+      "elements": [
+        "Fire",
+        "Solar-Phoenix"
+      ],
+      "base_stats": {
+        "HP": 104,
+        "ATK": 102,
+        "DEF": 92,
+        "SPD": 96
+      },
+      "passive_ability": "Solar Rebirth: once per battle, survive lethal damage at 1 HP.",
+      "evolution_level": null,
+      "evolves_into": null,
+      "growth_rate": "Swift",
+      "capture_rate": 0.18,
+      "visual_description": "Colossal phoenix with a funerary crown and white-hot tail.",
+      "moves": [
+        {
+          "name": "Crownfire",
+          "element": "Fire",
+          "power": 80,
+          "accuracy": 100,
+          "energy_cost": 2,
+          "status_effect": "none"
+        },
+        {
+          "name": "Solar Judgment",
+          "element": "Solar-Phoenix",
+          "power": 96,
+          "accuracy": 90,
+          "energy_cost": 4,
+          "status_effect": "none"
+        },
+        {
+          "name": "Warm Rebirth",
+          "element": "Solar-Phoenix",
+          "power": 0,
+          "accuracy": 100,
+          "energy_cost": 4,
+          "status_effect": "heal:35"
+        },
+        {
+          "name": "Ashen Bind",
+          "element": "Fire",
+          "power": 0,
+          "accuracy": 92,
+          "energy_cost": 3,
+          "status_effect": "burn:2"
+        }
+      ]
+    },
+    {
+      "id": "basalt_pup",
+      "name": "Basalt Pup",
+      "line": "Obsidian-Titan",
+      "stage": 1,
+      "elements": [
+        "Earth",
+        "Shadow-Dragon"
+      ],
+      "base_stats": {
+        "HP": 58,
+        "ATK": 52,
+        "DEF": 58,
+        "SPD": 32
+      },
+      "passive_ability": "Bedrock: takes 15% less damage above 75% HP.",
+      "evolution_level": 16,
+      "evolves_into": "obsidian_guardian",
+      "growth_rate": "Balanced",
+      "capture_rate": 0.68,
+      "visual_description": "Stone hound with molten-gold forehead and dragon horns.",
+      "moves": [
+        {
+          "name": "Shard Bite",
+          "element": "Earth",
+          "power": 48,
+          "accuracy": 100,
+          "energy_cost": 2,
+          "status_effect": "none"
+        },
+        {
+          "name": "Gloom Claw",
+          "element": "Shadow-Dragon",
+          "power": 50,
+          "accuracy": 95,
+          "energy_cost": 2,
+          "status_effect": "none"
+        },
+        {
+          "name": "Faultline",
+          "element": "Earth",
+          "power": 0,
+          "accuracy": 90,
+          "energy_cost": 3,
+          "status_effect": "slow:2"
+        },
+        {
+          "name": "Stone Shell",
+          "element": "Earth",
+          "power": 0,
+          "accuracy": 100,
+          "energy_cost": 2,
+          "status_effect": "guard:1"
+        }
+      ]
+    },
+    {
+      "id": "obsidian_guardian",
+      "name": "Obsidian Guardian",
+      "line": "Obsidian-Titan",
+      "stage": 2,
+      "elements": [
+        "Earth",
+        "Shadow-Dragon"
+      ],
+      "base_stats": {
+        "HP": 88,
+        "ATK": 78,
+        "DEF": 92,
+        "SPD": 48
+      },
+      "passive_ability": "Bedrock: takes 15% less damage above 75% HP.",
+      "evolution_level": 36,
+      "evolves_into": "obsidian_titan",
+      "growth_rate": "Balanced",
+      "capture_rate": 0.38,
+      "visual_description": "Broad basalt sentinel with gold seams and floating shadow shards.",
+      "moves": [
+        {
+          "name": "Shard Bite",
+          "element": "Earth",
+          "power": 62,
+          "accuracy": 100,
+          "energy_cost": 2,
+          "status_effect": "none"
+        },
+        {
+          "name": "Gloom Maul",
+          "element": "Shadow-Dragon",
+          "power": 72,
+          "accuracy": 92,
+          "energy_cost": 3,
+          "status_effect": "none"
+        },
+        {
+          "name": "Faultline",
+          "element": "Earth",
+          "power": 0,
+          "accuracy": 95,
+          "energy_cost": 3,
+          "status_effect": "slow:2"
+        },
+        {
+          "name": "Stone Shell",
+          "element": "Earth",
+          "power": 0,
+          "accuracy": 100,
+          "energy_cost": 3,
+          "status_effect": "guard:2"
+        }
+      ]
+    },
+    {
+      "id": "obsidian_titan",
+      "name": "Obsidian Titan",
+      "line": "Obsidian-Titan",
+      "stage": 3,
+      "elements": [
+        "Earth",
+        "Shadow-Dragon"
+      ],
+      "base_stats": {
+        "HP": 132,
+        "ATK": 110,
+        "DEF": 128,
+        "SPD": 54
+      },
+      "passive_ability": "World Anchor: cannot be slowed; super-effective damage reduced 10%.",
+      "evolution_level": null,
+      "evolves_into": null,
+      "growth_rate": "Apex",
+      "capture_rate": 0.16,
+      "visual_description": "Mountain-sized titan with a glowing core and stone-horn crown.",
+      "moves": [
+        {
+          "name": "Continental Fist",
+          "element": "Earth",
+          "power": 88,
+          "accuracy": 100,
+          "energy_cost": 2,
+          "status_effect": "none"
+        },
+        {
+          "name": "Eclipse Rend",
+          "element": "Shadow-Dragon",
+          "power": 98,
+          "accuracy": 90,
+          "energy_cost": 4,
+          "status_effect": "none"
+        },
+        {
+          "name": "Faultline",
+          "element": "Earth",
+          "power": 0,
+          "accuracy": 95,
+          "energy_cost": 3,
+          "status_effect": "slow:2"
+        },
+        {
+          "name": "World Anchor",
+          "element": "Earth",
+          "power": 0,
+          "accuracy": 100,
+          "energy_cost": 4,
+          "status_effect": "guard:2"
+        }
+      ]
+    },
+    {
+      "id": "tidefin",
+      "name": "Tidefin",
+      "line": "Pelagic-Line",
+      "stage": 1,
+      "elements": [
+        "Water"
+      ],
+      "base_stats": {
+        "HP": 44,
+        "ATK": 46,
+        "DEF": 40,
+        "SPD": 58
+      },
+      "passive_ability": "Current Edge: first successful Water move in battle deals 15% more damage.",
+      "evolution_level": 18,
+      "evolves_into": "leviathan_kite",
+      "growth_rate": "Swift",
+      "capture_rate": 0.76,
+      "visual_description": "Blue manta with silver fins and a crescent-shaped lens.",
+      "moves": [
+        {
+          "name": "Riptide",
+          "element": "Water",
+          "power": 46,
+          "accuracy": 100,
+          "energy_cost": 2,
+          "status_effect": "none"
+        },
+        {
+          "name": "Fin Lash",
+          "element": "Water",
+          "power": 40,
+          "accuracy": 100,
+          "energy_cost": 2,
+          "status_effect": "none"
+        },
+        {
+          "name": "Aerial Drift",
+          "element": "Wind",
+          "power": 0,
+          "accuracy": 95,
+          "energy_cost": 2,
+          "status_effect": "slow:1"
+        },
+        {
+          "name": "Bubble Screen",
+          "element": "Water",
+          "power": 0,
+          "accuracy": 100,
+          "energy_cost": 2,
+          "status_effect": "guard:1"
+        }
+      ]
+    },
+    {
+      "id": "leviathan_kite",
+      "name": "Leviathan Kite",
+      "line": "Pelagic-Line",
+      "stage": 2,
+      "elements": [
+        "Water",
+        "Wind"
+      ],
+      "base_stats": {
+        "HP": 76,
+        "ATK": 72,
+        "DEF": 68,
+        "SPD": 82
+      },
+      "passive_ability": "Current Edge: first successful Water move in battle deals 15% more damage.",
+      "evolution_level": null,
+      "evolves_into": null,
+      "growth_rate": "Swift",
+      "capture_rate": 0.36,
+      "visual_description": "Large gliding manta whose fins cast changing water currents.",
+      "moves": [
+        {
+          "name": "Riptide",
+          "element": "Water",
+          "power": 68,
+          "accuracy": 100,
+          "energy_cost": 2,
+          "status_effect": "none"
+        },
+        {
+          "name": "Cyclonic Wing",
+          "element": "Wind",
+          "power": 74,
+          "accuracy": 94,
+          "energy_cost": 3,
+          "status_effect": "none"
+        },
+        {
+          "name": "Abyss Lock",
+          "element": "Water",
+          "power": 0,
+          "accuracy": 90,
+          "energy_cost": 3,
+          "status_effect": "slow:2"
+        },
+        {
+          "name": "Bubble Screen",
+          "element": "Water",
+          "power": 0,
+          "accuracy": 100,
+          "energy_cost": 3,
+          "status_effect": "guard:2"
+        }
+      ]
+    },
+    {
+      "id": "volt_kit",
+      "name": "Volt Kit",
+      "line": "Relay-Line",
+      "stage": 1,
+      "elements": [
+        "Cyber",
+        "Wind"
+      ],
+      "base_stats": {
+        "HP": 40,
+        "ATK": 44,
+        "DEF": 36,
+        "SPD": 62
+      },
+      "passive_ability": "Charged Fur: 10% chance to negate a status effect.",
+      "evolution_level": 18,
+      "evolves_into": "stormcougar",
+      "growth_rate": "Swift",
+      "capture_rate": 0.78,
+      "visual_description": "Small carbon-furred hunter with antennae ears and sparking tail.",
+      "moves": [
+        {
+          "name": "Spark Pounce",
+          "element": "Cyber",
+          "power": 44,
+          "accuracy": 100,
+          "energy_cost": 2,
+          "status_effect": "none"
+        },
+        {
+          "name": "Tail Static",
+          "element": "Wind",
+          "power": 42,
+          "accuracy": 100,
+          "energy_cost": 2,
+          "status_effect": "none"
+        },
+        {
+          "name": "Overclock",
+          "element": "Cyber",
+          "power": 0,
+          "accuracy": 100,
+          "energy_cost": 2,
+          "status_effect": "boost:spd:1"
+        },
+        {
+          "name": "Static Snare",
+          "element": "Cyber",
+          "power": 0,
+          "accuracy": 90,
+          "energy_cost": 3,
+          "status_effect": "slow:2"
+        }
+      ]
+    },
+    {
+      "id": "stormcougar",
+      "name": "Stormcougar",
+      "line": "Relay-Line",
+      "stage": 2,
+      "elements": [
+        "Cyber",
+        "Wind"
+      ],
+      "base_stats": {
+        "HP": 70,
+        "ATK": 82,
+        "DEF": 58,
+        "SPD": 96
+      },
+      "passive_ability": "Charged Fur: 10% chance to negate a status effect.",
+      "evolution_level": null,
+      "evolves_into": null,
+      "growth_rate": "Swift",
+      "capture_rate": 0.34,
+      "visual_description": "Tall cougar with split prismatic paws and turbine whiskers.",
+      "moves": [
+        {
+          "name": "Storm Fang",
+          "element": "Cyber",
+          "power": 74,
+          "accuracy": 100,
+          "energy_cost": 2,
+          "status_effect": "none"
+        },
+        {
+          "name": "Skybreak",
+          "element": "Wind",
+          "power": 82,
+          "accuracy": 92,
+          "energy_cost": 3,
+          "status_effect": "none"
+        },
+        {
+          "name": "Overclock",
+          "element": "Cyber",
+          "power": 0,
+          "accuracy": 100,
+          "energy_cost": 2,
+          "status_effect": "boost:spd:1"
+        },
+        {
+          "name": "Ion Guard",
+          "element": "Cyber",
+          "power": 0,
+          "accuracy": 100,
+          "energy_cost": 3,
+          "status_effect": "guard:2"
+        }
+      ]
+    },
+    {
+      "id": "moss_mite",
+      "name": "Moss Mite",
+      "line": "Verdant-Line",
+      "stage": 1,
+      "elements": [
+        "Earth",
+        "Wind"
+      ],
+      "base_stats": {
+        "HP": 52,
+        "ATK": 38,
+        "DEF": 56,
+        "SPD": 36
+      },
+      "passive_ability": "Spore Shell: heals 5% HP at end of turn above half HP.",
+      "evolution_level": 20,
+      "evolves_into": "bloom_behemoth",
+      "growth_rate": "Balanced",
+      "capture_rate": 0.74,
+      "visual_description": "Thumb-sized armored mite under a luminous moss shell.",
+      "moves": [
+        {
+          "name": "Root Bite",
+          "element": "Earth",
+          "power": 38,
+          "accuracy": 100,
+          "energy_cost": 2,
+          "status_effect": "none"
+        },
+        {
+          "name": "Pollen Gust",
+          "element": "Wind",
+          "power": 40,
+          "accuracy": 100,
+          "energy_cost": 2,
+          "status_effect": "none"
+        },
+        {
+          "name": "Moss Mend",
+          "element": "Earth",
+          "power": 0,
+          "accuracy": 100,
+          "energy_cost": 3,
+          "status_effect": "heal:18"
+        },
+        {
+          "name": "Root Snare",
+          "element": "Earth",
+          "power": 0,
+          "accuracy": 92,
+          "energy_cost": 3,
+          "status_effect": "slow:2"
+        }
+      ]
+    },
+    {
+      "id": "bloom_behemoth",
+      "name": "Bloom Behemoth",
+      "line": "Verdant-Line",
+      "stage": 2,
+      "elements": [
+        "Earth",
+        "Wind"
+      ],
+      "base_stats": {
+        "HP": 108,
+        "ATK": 76,
+        "DEF": 104,
+        "SPD": 52
+      },
+      "passive_ability": "Spore Shell: heals 8% HP at end of turn above half HP.",
+      "evolution_level": null,
+      "evolves_into": null,
+      "growth_rate": "Balanced",
+      "capture_rate": 0.3,
+      "visual_description": "Ancient beetle-shaped titan covered in a miniature forest.",
+      "moves": [
+        {
+          "name": "Trunk Crush",
+          "element": "Earth",
+          "power": 78,
+          "accuracy": 100,
+          "energy_cost": 2,
+          "status_effect": "none"
+        },
+        {
+          "name": "Petal Tempest",
+          "element": "Wind",
+          "power": 84,
+          "accuracy": 94,
+          "energy_cost": 3,
+          "status_effect": "none"
+        },
+        {
+          "name": "Moss Mend",
+          "element": "Earth",
+          "power": 0,
+          "accuracy": 100,
+          "energy_cost": 4,
+          "status_effect": "heal:30"
+        },
+        {
+          "name": "Bloom Guard",
+          "element": "Wind",
+          "power": 0,
+          "accuracy": 100,
+          "energy_cost": 3,
+          "status_effect": "guard:2"
+        }
+      ]
+    },
+    {
+      "id": "cinder_sprout",
+      "name": "Cinder Sprout",
+      "line": "Ember-Line",
+      "stage": 1,
+      "elements": [
+        "Fire",
+        "Earth"
+      ],
+      "base_stats": {
+        "HP": 46,
+        "ATK": 48,
+        "DEF": 50,
+        "SPD": 34
+      },
+      "passive_ability": "Dry Bark: 20% damage reduction against Water moves.",
+      "evolution_level": 22,
+      "evolves_into": "pyre_ancient",
+      "growth_rate": "Balanced",
+      "capture_rate": 0.7,
+      "visual_description": "Charred seedling with a small amber lantern in its trunk.",
+      "moves": [
+        {
+          "name": "Smolder Bite",
+          "element": "Fire",
+          "power": 44,
+          "accuracy": 100,
+          "energy_cost": 2,
+          "status_effect": "none"
+        },
+        {
+          "name": "Gravel Toss",
+          "element": "Earth",
+          "power": 42,
+          "accuracy": 100,
+          "energy_cost": 2,
+          "status_effect": "none"
+        },
+        {
+          "name": "Ember Mending",
+          "element": "Fire",
+          "power": 0,
+          "accuracy": 100,
+          "energy_cost": 3,
+          "status_effect": "heal:16"
+        },
+        {
+          "name": "Soot Veil",
+          "element": "Fire",
+          "power": 0,
+          "accuracy": 90,
+          "energy_cost": 2,
+          "status_effect": "weaken:1"
+        }
+      ]
+    },
+    {
+      "id": "pyre_ancient",
+      "name": "Pyre Ancient",
+      "line": "Ember-Line",
+      "stage": 2,
+      "elements": [
+        "Fire",
+        "Earth"
+      ],
+      "base_stats": {
+        "HP": 98,
+        "ATK": 88,
+        "DEF": 112,
+        "SPD": 48
+      },
+      "passive_ability": "Dry Bark: 25% damage reduction against Water moves.",
+      "evolution_level": null,
+      "evolves_into": null,
+      "growth_rate": "Balanced",
+      "capture_rate": 0.28,
+      "visual_description": "Ancient obsidian trunk breathing bright cracks of flame.",
+      "moves": [
+        {
+          "name": "Wildfire Branch",
+          "element": "Fire",
+          "power": 82,
+          "accuracy": 100,
+          "energy_cost": 2,
+          "status_effect": "none"
+        },
+        {
+          "name": "Faultfall",
+          "element": "Earth",
+          "power": 86,
+          "accuracy": 92,
+          "energy_cost": 3,
+          "status_effect": "none"
+        },
+        {
+          "name": "Ember Mending",
+          "element": "Fire",
+          "power": 0,
+          "accuracy": 100,
+          "energy_cost": 4,
+          "status_effect": "heal:28"
+        },
+        {
+          "name": "Cinder Wall",
+          "element": "Fire",
+          "power": 0,
+          "accuracy": 100,
+          "energy_cost": 3,
+          "status_effect": "guard:2"
+        }
+      ]
+    },
+    {
+      "id": "gloam_moth",
+      "name": "Gloam Moth",
+      "line": "Umbral-Line",
+      "stage": 1,
+      "elements": [
+        "Shadow-Dragon",
+        "Wind"
+      ],
+      "base_stats": {
+        "HP": 42,
+        "ATK": 44,
+        "DEF": 38,
+        "SPD": 64
+      },
+      "passive_ability": "Moon Dust: moves used after a status proc gain 12% power.",
+      "evolution_level": 24,
+      "evolves_into": "nightveil_archon",
+      "growth_rate": "Swift",
+      "capture_rate": 0.66,
+      "visual_description": "Velvet-winged moth with a silver crescent eye.",
+      "moves": [
+        {
+          "name": "Duskwisp",
+          "element": "Shadow-Dragon",
+          "power": 46,
+          "accuracy": 100,
+          "energy_cost": 2,
+          "status_effect": "none"
+        },
+        {
+          "name": "Lunar Gust",
+          "element": "Wind",
+          "power": 44,
+          "accuracy": 100,
+          "energy_cost": 2,
+          "status_effect": "none"
+        },
+        {
+          "name": "Veil Mark",
+          "element": "Shadow-Dragon",
+          "power": 0,
+          "accuracy": 90,
+          "energy_cost": 3,
+          "status_effect": "slow:2"
+        },
+        {
+          "name": "Phase Dust",
+          "element": "Wind",
+          "power": 0,
+          "accuracy": 100,
+          "energy_cost": 2,
+          "status_effect": "weaken:1"
+        }
+      ]
+    },
+    {
+      "id": "nightveil_archon",
+      "name": "Nightveil Archon",
+      "line": "Umbral-Line",
+      "stage": 2,
+      "elements": [
+        "Shadow-Dragon",
+        "Wind"
+      ],
+      "base_stats": {
+        "HP": 82,
+        "ATK": 84,
+        "DEF": 72,
+        "SPD": 94
+      },
+      "passive_ability": "Moon Dust: moves used after a status proc gain 12% power.",
+      "evolution_level": null,
+      "evolves_into": null,
+      "growth_rate": "Swift",
+      "capture_rate": 0.26,
+      "visual_description": "Humanoid moth sovereign of indigo silk and starlight.",
+      "moves": [
+        {
+          "name": "Umbral Needle",
+          "element": "Shadow-Dragon",
+          "power": 76,
+          "accuracy": 100,
+          "energy_cost": 2,
+          "status_effect": "none"
+        },
+        {
+          "name": "Celestial Gale",
+          "element": "Wind",
+          "power": 88,
+          "accuracy": 92,
+          "energy_cost": 3,
+          "status_effect": "none"
+        },
+        {
+          "name": "Veil Mark",
+          "element": "Shadow-Dragon",
+          "power": 0,
+          "accuracy": 92,
+          "energy_cost": 3,
+          "status_effect": "slow:2"
+        },
+        {
+          "name": "Midnight Cloak",
+          "element": "Shadow-Dragon",
+          "power": 0,
+          "accuracy": 100,
+          "energy_cost": 3,
+          "status_effect": "guard:2"
+        }
+      ]
+    },
+    {
+      "id": "prism_wisp",
+      "name": "Prism Wisp",
+      "line": "Solar-Line",
+      "stage": 1,
+      "elements": [
+        "Solar-Phoenix",
+        "Cyber"
+      ],
+      "base_stats": {
+        "HP": 40,
+        "ATK": 46,
+        "DEF": 34,
+        "SPD": 68
+      },
+      "passive_ability": "Refraction: evade one status effect below half HP.",
+      "evolution_level": 26,
+      "evolves_into": "helion_prism",
+      "growth_rate": "Swift",
+      "capture_rate": 0.64,
+      "visual_description": "Floating prism of gold light with tiny circuit wings.",
+      "moves": [
+        {
+          "name": "Ray Stitch",
+          "element": "Solar-Phoenix",
+          "power": 48,
+          "accuracy": 100,
+          "energy_cost": 2,
+          "status_effect": "none"
+        },
+        {
+          "name": "Photon Spike",
+          "element": "Cyber",
+          "power": 50,
+          "accuracy": 100,
+          "energy_cost": 2,
+          "status_effect": "none"
+        },
+        {
+          "name": "Glare Lock",
+          "element": "Solar-Phoenix",
+          "power": 0,
+          "accuracy": 90,
+          "energy_cost": 3,
+          "status_effect": "slow:1"
+        },
+        {
+          "name": "Luminous Mend",
+          "element": "Solar-Phoenix",
+          "power": 0,
+          "accuracy": 100,
+          "energy_cost": 3,
+          "status_effect": "heal:18"
+        }
+      ]
+    },
+    {
+      "id": "helion_prism",
+      "name": "Helion Prism",
+      "line": "Solar-Line",
+      "stage": 2,
+      "elements": [
+        "Solar-Phoenix",
+        "Cyber"
+      ],
+      "base_stats": {
+        "HP": 78,
+        "ATK": 92,
+        "DEF": 62,
+        "SPD": 104
+      },
+      "passive_ability": "Refraction: evade one status effect below half HP.",
+      "evolution_level": null,
+      "evolves_into": null,
+      "growth_rate": "Swift",
+      "capture_rate": 0.24,
+      "visual_description": "Faceted sentient diamond orbiting three solar arcs.",
+      "moves": [
+        {
+          "name": "Spectrum Lance",
+          "element": "Solar-Phoenix",
+          "power": 84,
+          "accuracy": 100,
+          "energy_cost": 2,
+          "status_effect": "none"
+        },
+        {
+          "name": "Data Nova",
+          "element": "Cyber",
+          "power": 88,
+          "accuracy": 94,
+          "energy_cost": 3,
+          "status_effect": "none"
+        },
+        {
+          "name": "Glare Lock",
+          "element": "Solar-Phoenix",
+          "power": 0,
+          "accuracy": 92,
+          "energy_cost": 3,
+          "status_effect": "slow:2"
+        },
+        {
+          "name": "Corona Field",
+          "element": "Solar-Phoenix",
+          "power": 0,
+          "accuracy": 100,
+          "energy_cost": 3,
+          "status_effect": "guard:2"
+        }
+      ]
+    },
+    {
+      "id": "nox_crowned",
+      "name": "Nox, Crowned Maw",
+      "line": "Apex Raid",
+      "stage": 1,
+      "elements": [
+        "Shadow-Dragon",
+        "Cyber"
+      ],
+      "base_stats": {
+        "HP": 240,
+        "ATK": 126,
+        "DEF": 110,
+        "SPD": 82
+      },
+      "passive_ability": "Raid Apex: phase shifts at 70% and 35% HP; immune to capture and control.",
+      "evolution_level": null,
+      "evolves_into": null,
+      "growth_rate": "Apex",
+      "capture_rate": 0,
+      "visual_description": "Colossal void dragon with a crown of broken satellites.",
+      "moves": [
+        {
+          "name": "Event Horizon",
+          "element": "Shadow-Dragon",
+          "power": 100,
+          "accuracy": 95,
+          "energy_cost": 4,
+          "status_effect": "none"
+        },
+        {
+          "name": "Blackout Surge",
+          "element": "Cyber",
+          "power": 82,
+          "accuracy": 100,
+          "energy_cost": 3,
+          "status_effect": "weaken:2"
+        },
+        {
+          "name": "Gravitic Pin",
+          "element": "Shadow-Dragon",
+          "power": 0,
+          "accuracy": 90,
+          "energy_cost": 3,
+          "status_effect": "slow:2"
+        },
+        {
+          "name": "Void Mantle",
+          "element": "Cyber",
+          "power": 0,
+          "accuracy": 100,
+          "energy_cost": 4,
+          "status_effect": "guard:2"
+        }
+      ]
+    },
+    {
+      "id": "heliarch_prime",
+      "name": "Heliarch Prime",
+      "line": "Apex Raid",
+      "stage": 1,
+      "elements": [
+        "Solar-Phoenix",
+        "Fire"
+      ],
+      "base_stats": {
+        "HP": 220,
+        "ATK": 138,
+        "DEF": 96,
+        "SPD": 112
+      },
+      "passive_ability": "Raid Apex: phase shifts at 70% and 35% HP; immune to capture and control.",
+      "evolution_level": null,
+      "evolves_into": null,
+      "growth_rate": "Apex",
+      "capture_rate": 0,
+      "visual_description": "Radiant black-gold phoenix monarch with geometric solar wings.",
+      "moves": [
+        {
+          "name": "Supernova Dive",
+          "element": "Solar-Phoenix",
+          "power": 108,
+          "accuracy": 90,
+          "energy_cost": 4,
+          "status_effect": "none"
+        },
+        {
+          "name": "Crownfire",
+          "element": "Fire",
+          "power": 90,
+          "accuracy": 100,
+          "energy_cost": 3,
+          "status_effect": "burn:2"
+        },
+        {
+          "name": "Solar Lock",
+          "element": "Solar-Phoenix",
+          "power": 0,
+          "accuracy": 90,
+          "energy_cost": 3,
+          "status_effect": "weaken:2"
+        },
+        {
+          "name": "Corona Guard",
+          "element": "Fire",
+          "power": 0,
+          "accuracy": 100,
+          "energy_cost": 4,
+          "status_effect": "guard:2"
+        }
+      ]
+    },
+    {
+      "id": "thalassa_abyssal",
+      "name": "Thalassa, Abyssal Engine",
+      "line": "Apex Raid",
+      "stage": 1,
+      "elements": [
+        "Water",
+        "Earth"
+      ],
+      "base_stats": {
+        "HP": 280,
+        "ATK": 112,
+        "DEF": 142,
+        "SPD": 62
+      },
+      "passive_ability": "Raid Apex: phase shifts at 70% and 35% HP; immune to capture and control.",
+      "evolution_level": null,
+      "evolves_into": null,
+      "growth_rate": "Apex",
+      "capture_rate": 0,
+      "visual_description": "Leviathan machine ringed by floating water and obsidian armor.",
+      "moves": [
+        {
+          "name": "Tidal Cataclysm",
+          "element": "Water",
+          "power": 104,
+          "accuracy": 95,
+          "energy_cost": 4,
+          "status_effect": "none"
+        },
+        {
+          "name": "Rift Slam",
+          "element": "Earth",
+          "power": 92,
+          "accuracy": 100,
+          "energy_cost": 3,
+          "status_effect": "slow:2"
+        },
+        {
+          "name": "Abyssal Pressure",
+          "element": "Water",
+          "power": 0,
+          "accuracy": 90,
+          "energy_cost": 3,
+          "status_effect": "weaken:2"
+        },
+        {
+          "name": "Trench Bastion",
+          "element": "Earth",
+          "power": 0,
+          "accuracy": 100,
+          "energy_cost": 4,
+          "status_effect": "guard:2"
+        }
+      ]
+    }
+  ],
+  "routes": {
+    "Cinder_Veil": {
+      "level_range": [
+        2,
+        8
+      ],
+      "weather": "Ashfall",
+      "encounters": [
+        {
+          "id": "ash_chick",
+          "weight": 28
+        },
+        {
+          "id": "cinder_sprout",
+          "weight": 24
+        },
+        {
+          "id": "basalt_pup",
+          "weight": 18
+        },
+        {
+          "id": "gloam_moth",
+          "weight": 14
+        },
+        {
+          "id": "prism_wisp",
+          "weight": 16
+        }
+      ]
+    },
+    "Verdant_Circuit": {
+      "level_range": [
+        6,
+        12
+      ],
+      "weather": "Ion Rain",
+      "encounters": [
+        {
+          "id": "volt_kit",
+          "weight": 28
+        },
+        {
+          "id": "moss_mite",
+          "weight": 26
+        },
+        {
+          "id": "circuit_wyrmling",
+          "weight": 18
+        },
+        {
+          "id": "tidefin",
+          "weight": 18
+        },
+        {
+          "id": "gloam_moth",
+          "weight": 10
+        }
+      ]
+    },
+    "Basalt_Crown": {
+      "level_range": [
+        12,
+        20
+      ],
+      "weather": "Gravitic Dust",
+      "encounters": [
+        {
+          "id": "basalt_pup",
+          "weight": 24
+        },
+        {
+          "id": "cinder_sprout",
+          "weight": 20
+        },
+        {
+          "id": "nightveil_archon",
+          "weight": 16
+        },
+        {
+          "id": "obsidian_guardian",
+          "weight": 18
+        },
+        {
+          "id": "leviathan_kite",
+          "weight": 22
+        }
+      ]
+    },
+    "Umbral_Trench": {
+      "level_range": [
+        18,
+        28
+      ],
+      "weather": "Black Tide",
+      "encounters": [
+        {
+          "id": "gloam_moth",
+          "weight": 22
+        },
+        {
+          "id": "nightveil_archon",
+          "weight": 20
+        },
+        {
+          "id": "circuit_wyrmling",
+          "weight": 16
+        },
+        {
+          "id": "stormcougar",
+          "weight": 18
+        },
+        {
+          "id": "nox_crowned",
+          "weight": 24
+        }
+      ]
+    },
+    "Celestial_Scar": {
+      "level_range": [
+        24,
+        35
+      ],
+      "weather": "Solar Flares",
+      "encounters": [
+        {
+          "id": "prism_wisp",
+          "weight": 22
+        },
+        {
+          "id": "helion_prism",
+          "weight": 18
+        },
+        {
+          "id": "pharaoh_phoenix",
+          "weight": 16
+        },
+        {
+          "id": "heliarch_prime",
+          "weight": 24
+        },
+        {
+          "id": "thalassa_abyssal",
+          "weight": 20
+        }
+      ]
+    }
+  }
 }
