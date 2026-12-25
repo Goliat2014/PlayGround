@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#08121e" />
+  <meta name="description" content="Grand Ocean — an open-world 3D pirate survival RPG across 27 islands." />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <title>Grand Ocean — Open-World Pirate Survival RPG</title>
+</head>
+<body>
+  <canvas id="scene" aria-label="Grand Ocean game world"></canvas>
+
+  <div id="ui">
+    <!-- ── HUD ─────────────────────────────────────────────────────────── -->
+    <div id="hud" class="hidden">
+      <section id="vitals" class="panel-soft">
+        <div class="vital-head">
+          <div class="crest" id="v-crest">⚓</div>
+          <div class="vital-name">
+            <strong id="v-title">Castaway</strong>
+            <span id="v-level">Level 1</span>
+          </div>
+          <div class="vital-wallet">
+            <span class="coin" id="v-gold"><i class="dot gold"></i>0</span>
+            <span class="coin gems" id="v-gems"><i class="dot gem"></i>0</span>
+          </div>
+        </div>
+        <div class="bar hp"><div class="bar-fill" id="bar-hp"></div><span class="bar-label" id="txt-hp">100 / 100</span></div>
+        <div class="bar stamina"><div class="bar-fill" id="bar-stamina"></div><span class="bar-label small" id="txt-stamina">Stamina</span></div>
+        <div class="vital-row">
+          <div class="mini-bar hunger" title="Hunger"><i class="icn">🍖</i><div class="mini-track"><div id="bar-hunger"></div></div></div>
+          <div class="mini-bar thirst" title="Thirst"><i class="icn">💧</i><div class="mini-track"><div id="bar-thirst"></div></div></div>
+          <div class="xp-mini" title="Experience"><div id="bar-xp"></div></div>
+        </div>
+      </section>
+
+      <section id="tracker" class="panel-soft">
+        <div id="tracker-list"></div>
+      </section>
+
+      <section id="top-right">
+        <div id="mini-wrap" class="panel-soft">
+          <canvas id="minimap" width="320" height="320"></canvas>
+          <div class="mini-ring"></div>
+          <span class="mini-north">N</span>
+        </div>
+        <div id="quick-btns">
+          <button class="hud-btn" id="hb-sound" title="Sound (on/off)"><span class="hb-ic">🔊</span></button>
+          <button class="hud-btn" id="hb-menu" title="Menu (Esc)"><span class="hb-ic">☰</span></button>
+        </div>
+      </section>
+
+      <div id="ship-hud" class="panel-soft hidden">
+        <div class="ship-title"><span id="ship-name">Ship</span><span id="ship-speed">0 kn</span></div>
+        <div class="bar hull"><div class="bar-fill" id="bar-hull"></div><span class="bar-label" id="txt-hull">Hull 100%</span></div>
+        <div class="ship-hint" id="ship-hint">W/S sail · A/D steer · F cannons</div>
+      </div>
+
+      <div id="prompt" class="hidden"><kbd id="prompt-key">E</kbd><span id="prompt-text"></span></div>
+
+      <div id="hotbar"></div>
+
+      <div id="joy-base" aria-label="Movement joystick">
+        <div class="joy-ring"></div>
+        <div id="joy-knob"></div>
+      </div>
+
+      <div id="actions">
+        <button id="btn-sprint" class="tbtn small" type="button">RUN</button>
+        <button id="btn-jump" class="tbtn small" type="button">JUMP</button>
+        <button id="btn-fire" class="tbtn small hidden" type="button">FIRE</button>
+        <button id="btn-interact" class="tbtn mid" type="button">USE</button>
+        <button id="btn-attack" class="tbtn big" type="button">STRIKE</button>
+      </div>
+
+      <div id="desktop-hint">WASD move · drag to look · <b>E</b> interact · <b>J</b>/click strike · <b>Space</b> jump/fire · <b>Shift</b> sprint · <b>I</b> pack · <b>M</b> map · <b>Esc</b> menu</div>
+    </div>
+
+    <div id="labels"></div>
+    <div id="floaters"></div>
+    <div id="toasts"></div>
+    <div id="banner" class="hidden"></div>
+
+    <!-- ── Dialogue ────────────────────────────────────────────────────── -->
+    <div id="dialogue" class="overlay hidden">
+      <div class="dlg-card">
+        <div class="dlg-portrait"><span id="dlg-initial">E</span></div>
+        <div class="dlg-main">
+          <div class="dlg-top"><strong id="dlg-name">Name</strong><span id="dlg-title">Title</span></div>
+          <p id="dlg-text"></p>
+          <div id="dlg-options" class="dlg-options"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Modal panels ────────────────────────────────────────────────── -->
+    <div id="modal" class="overlay hidden">
+      <div id="modal-card">
+        <div id="modal-head">
+          <h2 id="modal-title">Panel</h2>
+          <button id="modal-close" class="icon-btn" type="button" aria-label="Close">✕</button>
+        </div>
+        <div id="modal-body"></div>
+      </div>
+    </div>
+
+    <!-- ── Main menu ───────────────────────────────────────────────────── -->
+    <div id="main-menu" class="overlay">
+      <div class="menu-inner">
+        <div class="menu-kicker">A pirate survival odyssey</div>
+        <h1 class="logo">GRAND<span>OCEAN</span></h1>
+        <div class="logo-sub">TIDES OF THE SHATTERED ISLES</div>
+        <p class="menu-blurb">Shipwrecked on Port Aurora with nothing but salt in your pockets. Gather, craft, fight, sail and chart a course through 27 islands to discover what lies at the heart of the ocean.</p>
+        <div class="menu-actions">
+          <button id="menu-continue" class="btn primary hidden" type="button">Continue Voyage</button>
+          <button id="menu-new" class="btn primary" type="button">New Voyage</button>
+          <button id="menu-help" class="btn ghost" type="button">How to Play</button>
+          <button id="menu-sound" class="btn ghost" type="button">Sound: On</button>
+        </div>
+        <div class="menu-credits">27 hand-crafted islands · 3D open world · Survival, crafting, ships &amp; legend<br/><span>Touch and keyboard supported. Progress saves automatically in this browser.</span></div>
+      </div>
+    </div>
+
+    <!-- ── Death ───────────────────────────────────────────────────────── -->
+    <div id="death" class="overlay hidden">
+      <div class="death-card">
+        <div class="death-mark">☠</div>
+        <h2 id="death-title">Lost to the Deep</h2>
+        <p id="death-text">The sea takes its due, but a captain always washes ashore again.</p>
+        <button id="death-btn" class="btn primary" type="button">Wake on the Shore</button>
+      </div>
+    </div>
+
+    <div id="fader"></div>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

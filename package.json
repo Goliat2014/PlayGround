@@ -1,0 +1,28 @@
+{
+  "name": "grand-ocean",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Grand Ocean — Open-World Pirate Survival RPG (PWA + Android)",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "build": "vite build --base ./",
+    "start": "node server.mjs",
+    "preview": "vite preview --host 0.0.0.0",
+    "test": "node tests/smoke.mjs",
+    "android:sync": "npx cap sync android",
+    "android:build": "bash android-build.sh"
+  },
+  "dependencies": {
+    "@fontsource/cinzel": "^5.2.5",
+    "@fontsource/inter": "^5.2.5",
+    "three": "^0.180.0",
+    "ws": "^8.18.3"
+  },
+  "devDependencies": {
+    "@capacitor/android": "^7.4.3",
+    "@capacitor/cli": "^7.4.3",
+    "@capacitor/core": "^7.4.3",
+    "vite": "^7.1.2"
+  }
+}
