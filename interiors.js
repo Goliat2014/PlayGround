@@ -248,11 +248,61 @@ export function furnishSmith(b, palette) {
   };
 }
 
+export function furnishShipyard(b, palette) {
+  const { island, interior, x, z, fy, w, d, frontDir } = b;
+  const backZ = z - frontDir * (d / 2);
+  const counterZ = backZ + frontDir * 2.35;
+  const counterW = Math.min(w - 4.2, 6.6);
+
+  addRug(interior, x, z + frontDir * (d / 2 - 1.75), fy, 2.4, 2.2, 0x2c5a72);
+  addCounter(interior, island, { x, z: counterZ, fy, w: counterW, d: 1.15, color: 0x63452d, tag: 'shipyard-counter' });
+  addBackShelf(interior, island, { x, z: backZ + frontDir * 0.74, fy, frontDir, width: counterW - 0.6, palette, goods: 'smith' });
+
+  // Baupläne und ein kleines Schiffsmodell auf der Werkbank.
+  const planX = x - w / 2 + 2.45;
+  const planZ = z + frontDir * (d / 2 - 2.35);
+  addTable(interior, island, { x: planX, z: planZ, fy, w: 2.9, d: 1.95, color: palette.table, tag: 'plan-table' });
+  addBox(interior, mat(0xcda968, 0.86), 2.5, 0.07, 1.55, planX, fy + 1.1, planZ, false);
+  addBox(interior, mat(0xf0e2c0, 0.9), 2.15, 0.035, 1.25, planX - 0.1, fy + 1.15, planZ, false);
+  addBox(interior, mat(0x6a4529, 0.9), 0.2, 0.16, 0.86, planX + 0.82, fy + 1.3, planZ + 0.05);
+  addCylinder(interior, PROPS.darkWood, 0.022, 0.032, 0.85, planX + 0.82, fy + 1.78, planZ + 0.05, 6);
+  addBox(interior, mat(0xf4ead2, 0.9), 0.035, 0.52, 0.48, planX + 0.82, fy + 1.72, planZ + 0.05, false);
+  // Zirkel und Lineal
+  addBox(interior, PROPS.gold, 0.06, 0.03, 0.7, planX - 0.65, fy + 1.19, planZ - 0.32, false);
+  addBox(interior, PROPS.iron, 0.06, 0.03, 0.52, planX - 0.5, fy + 1.19, planZ - 0.28, false).rotation.y = 0.35;
+
+  // Rollen aus Segeltuch und Fässer.
+  for (let i = 0; i < 3; i++) {
+    const roll = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 2.5, 10), mat(0xeadfc4, 0.95));
+    roll.rotation.z = Math.PI / 2;
+    roll.position.set(x + w / 2 - 1.5 + i * 0.07, fy + 0.3 + i * 0.44, z + frontDir * (d / 2 - 1.45));
+    roll.castShadow = true;
+    interior.add(roll);
+  }
+  block(island, x + w / 2 - 1.5, z + frontDir * (d / 2 - 1.45), 2.7, 1.0, 'sail-rolls');
+  addBarrel(interior, island, x + w / 2 - 1.1, backZ + frontDir * 1.25, fy, 0.86);
+  addCrate(interior, island, x - w / 2 + 1.0, backZ + frontDir * 1.2, fy, 0.8, 0.1, false);
+
+  b.stationInfo = {
+    kind: 'shipyard', id: 'werft', icon: '⛵', kicker: 'Werft & Schiffsbau',
+    title: 'Werft der Freien Meere',
+    subtitle: 'Meister Bjarne baut aus Dublonen, Eisen und Bauholz die MS Freiheit – dein Schiff für die 60-km-Open-World.',
+    prompt: '⛵ Werft & Schiffsbau öffnen',
+    note: 'Bauholz findest du im Kontor. Danach liegt die MS Freiheit am Hafensteg bereit.',
+    localX: x, localZ: counterZ + frontDir * 1.5, radius: 3.4
+  };
+  b.keeperInfo = {
+    name: 'Bjarne', role: 'Werftmeister', lx: x, lz: counterZ - frontDir * 1.0, rotY: frontFacing(frontDir),
+    tunic: 0x3b5b6d, bandana: 0xc79a3c, apron: 0x6b4a2f, scale: 0.78
+  };
+}
+
 export function finishBuildingInterior(b, palette) {
   if (b.type === 'home') furnishHome(b, palette, b.homeOptions || {});
   else if (b.type === 'bar') furnishBar(b, palette);
   else if (b.type === 'shop') furnishShop(b, palette);
   else if (b.type === 'smith') furnishSmith(b, palette);
+  else if (b.type === 'shipyard') furnishShipyard(b, palette);
 
   if (b.stationInfo) {
     const info = b.stationInfo;

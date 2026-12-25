@@ -14,11 +14,13 @@ renderer.toneMappingExposure = 1.12;
 
 export const scene = new THREE.Scene();
 scene.background = new THREE.Color('#84c5cf');
-scene.fog = new THREE.FogExp2('#83c0c9', 0.00125);
+scene.fog = new THREE.FogExp2('#83c0c9', 0.00014);
 
-export const camera = new THREE.PerspectiveCamera(58, innerWidth / innerHeight, 0.1, 2400);
+// 60 km × 60 km open world: the camera has to see far islands and a huge sky dome.
+export const camera = new THREE.PerspectiveCamera(58, innerWidth / innerHeight, 0.25, 90000);
 
-scene.add(new THREE.HemisphereLight(0xdff5ff, 0x45654c, 1.7));
+export const hemi = new THREE.HemisphereLight(0xdff5ff, 0x45654c, 1.7);
+scene.add(hemi);
 export const sun = new THREE.DirectionalLight(0xffedc4, 2.9);
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);

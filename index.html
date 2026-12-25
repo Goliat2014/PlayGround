@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#071c2c">
 <title>Grand Tides — Piraten-Abenteuer</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8F%B4%E2%80%8D%E2%98%A0%EF%B8%8F%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="./style.css?v=3">
+<link rel="stylesheet" href="./style.css?v=4">
 </head>
 <body>
 <canvas id="world" aria-label="3D-Piratenwelt"></canvas>
@@ -22,13 +22,17 @@
         <div class="hpbar"><b id="hpbar"></b></div>
       </div>
       <div class="pill coin-pill">🪙 <span class="gold" id="gold">80</span></div>
+      <div class="pill weather-pill" title="Wetter & Tageszeit">
+        <span id="weather-icon">☀️</span>
+        <span class="weather-copy"><b id="weather-label">Sonnig</b><small id="weather-time">08:30</small></span>
+      </div>
     </div>
   </div>
 
   <div class="quest">
     <small>Aktuelle Quest</small>
-    <strong id="quest-title">Die Insel des alten Leuchtturms</strong>
-    <span id="quest">Finde die vier Schätze der Inseln und werde König der Piraten · 0/4</span>
+    <strong id="quest-title">Die Schätze der sieben Inseln</strong>
+    <span id="quest">Baue in der Werft ein Schiff, bereise die 60-km-Welt und finde alle Schätze · 0/7</span>
   </div>
 
   <div class="mini">
@@ -36,7 +40,8 @@
     <i><b id="discoverbar"></b></i>
     <div class="row"><span>WAFFE</span><b id="weapon-value">Eisensäbel</b></div>
     <div class="row"><span>RÜSTUNG</span><b id="armor-value">Keine</b></div>
-    <div class="row"><span>INSELN</span><b id="island-count">0 / 4</b></div>
+    <div class="row"><span>SCHIFF</span><b id="ship-value">Nicht gebaut</b></div>
+    <div class="row"><span>SCHÄTZE</span><b id="island-count">0 / 7</b></div>
     <div class="row optional"><span>KOPFGELD</span><b id="bounty-value">0</b></div>
     <div class="compass-row" id="compass-row">
       <div class="compass-arrow" id="compass-arrow">➤</div>
@@ -45,9 +50,9 @@
   </div>
 
   <div class="bottom">
-    <div class="shipcard">
-      <strong>🏴‍☠️ Freier Seefahrer</strong>
-      <div class="help">Joystick: bewegen · ⚔ angreifen<br>Türen &amp; Händler: E / Aktion</div>
+    <div class="shipcard" id="shipcard">
+      <strong id="shipcard-title">🏴‍☠️ Freier Seefahrer</strong>
+      <div class="help" id="help-text">Joystick / WASD: bewegen · ⚔ angreifen<br>Türen, Händler &amp; Schiffe: E / Aktion<br>60 km Open World · 7 Inseln · 7 Schätze</div>
     </div>
   </div>
 
@@ -70,13 +75,15 @@
       <div class="slot">⚔ Waffe <span id="bag-weapon">Eisensäbel</span></div>
       <div class="slot">🛡 Rüstung <span id="bag-armor">Keine</span></div>
       <div class="slot">🪙 Dublonen <span id="bag-gold">80</span></div>
-      <div class="slot">💎 Schatztruhen <span id="bag-treasures">0 / 4</span></div>
+      <div class="slot">💎 Schatztruhen <span id="bag-treasures">0 / 7</span></div>
       <div class="slot">⛏️ Eisenerz <span id="bag-iron">2</span></div>
+      <div class="slot">🪵 Bauholz <span id="bag-wood">4</span></div>
+      <div class="slot">⛵ Schiff <span id="bag-ship">Nicht gebaut</span></div>
       <div class="slot">🍈 Gummifrucht <span id="bag-fruit">Nicht gegessen</span></div>
       <div class="slot">🗺️ Schatzkarte <span id="bag-map">Nicht gekauft</span></div>
       <div class="slot">🏴‍☠️ Kopfgeld <span id="bag-bounty">0</span></div>
     </div>
-    <p id="bag-note" style="margin-bottom:0">Tipp: Im Kontor gibt es Ausrüstung, in der Schmiede Rüstungen und in der Taverne stärkende Getränke.</p>
+    <p id="bag-note" style="margin-bottom:0">Tipp: Im Kontor gibt es Bauholz, Ausrüstung und Proviant, in der Schmiede Rüstungen, in der Werft baust du die MS Freiheit und in der Taverne gibt es stärkende Getränke.</p>
     <button id="close-bag">SCHLIESSEN</button>
   </div>
 </div>
@@ -110,6 +117,6 @@
 </div>
 
 <noscript>Für dieses 3D-Piratenspiel wird JavaScript benötigt.</noscript>
-<script type="module" src="./game.js?v=6"></script>
+<script type="module" src="./game.js?v=8"></script>
 </body>
 </html>
