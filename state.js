@@ -1,9 +1,13 @@
+export const TREASURE_GOAL = 7;
+export const WORLD_KM = 60;
+
 export const state = {
   gold: 80,
   found: 0,
   hp: 100,
   maxHp: 100,
   iron: 2,
+  wood: 4,
   bounty: 0,
   tipsy: 0,
   armorTier: 0,
@@ -11,6 +15,9 @@ export const state = {
   hasMap: false,
   hasCompass: false,
   hasFruit: false,
+  hasShip: false,
+  shipName: 'MS Freiheit',
+  visited: {},
   won: false
 };
 
@@ -30,6 +37,10 @@ export const SHOP_ITEMS = [
     desc: 'Werkstoff für Hilda in der Schmiede. +1 Eisenerz.'
   },
   {
+    id: 'holz', icon: '🪵', name: 'Bauholz', price: 14,
+    desc: 'Handfestes Plankenholz für die Werft. +1 Bauholz.'
+  },
+  {
     id: 'karte', icon: '🗺️', name: 'Schatzkarte', price: 45, once: 'hasMap',
     desc: 'Zeigt dir im HUD jederzeit Richtung und Entfernung zum nächsten Schatz.'
   },
@@ -42,6 +53,12 @@ export const SHOP_ITEMS = [
     desc: 'Eine Teufelsfrucht: +25 max. LP und +1 Schaden bei jedem Hieb.'
   }
 ];
+
+export const SHIP_RECIPE = {
+  id: 'schiff', icon: '⛵', name: 'MS Freiheit', gold: 60, iron: 2, wood: 4,
+  desc: 'Eine seetüchtige Karavelle mit Kanonen, Sturmsegeln und begehbarem Deck. Damit bereist du die gesamte 60-km-Open-World.',
+  note: 'Bezahle Gold, Eisen und Bauholz. Danach liegt die MS Freiheit am Steg der Werft vertäut.'
+};
 
 export const RECIPES = [
   {
@@ -91,6 +108,11 @@ export const DRINKS = [
 
 export function fmt(n) {
   return Math.round(n).toLocaleString('de-DE');
+}
+
+export function fmtDist(units) {
+  if (units >= 1000) return `${(units / 1000).toFixed(1).replace('.', ',')} km`;
+  return `${Math.round(units)} m`;
 }
 
 export function weaponName() {

@@ -8,6 +8,12 @@ const redMat = mat(0xb64a36, 0.9);
 const ironMat = mat(0x433f3b, 0.8);
 const lanternMat = uniqueMat({ color: 0xffe59a, roughness: 0.3, emissive: 0xffb545, emissiveIntensity: 1.65 });
 
+// The harbour pier sits on the southern shoreline. Every island can define an
+// extra shore offset so growing an island does not drown its pier.
+export function harborOffsetOf(island) {
+  return island.harborOffset ?? 0;
+}
+
 export function addLighthouse(island, lx, lz) {
   const baseY = terrainHeightLocal(island, lx, lz);
   const group = new THREE.Group();
@@ -70,7 +76,7 @@ export function addLighthouse(island, lx, lz) {
   addColliderFromCenter(island.x + lx, island.z + lz, 5.4, 5.4, 'lighthouse');
 }
 
-function makeSailTexture() {
+export function makeSailTexture() {
   return canvasTexture(512, 512, (ctx, W, H) => {
     ctx.fillStyle = '#f0e7d1';
     ctx.fillRect(0, 0, W, H);
@@ -137,94 +143,60 @@ function makeSailTexture() {
 
 export function addHarbor(island) {
   const group = island.group;
+  const off = harborOffsetOf(island);
   const plankA = mat(0x8f6740, 0.9);
   const plankB = mat(0x795637, 0.9);
   const postMat = mat(0x4d3322, 0.92);
 
-  for (let i = 0; i < 8; i++) {
-    addBox(group, i % 2 ? plankA : plankB, 3.8, 0.22, 1.45, 0, -0.01, 41.8 + i * 1.55);
+  for (let i = 0; i < 9; i++) {
+    addBox(group, i % 2 ? plankA : plankB, 3.8, 0.22, 1.45, 0, -0.01, off + 41.8 + i * 1.55);
   }
   for (const z of [42.1, 45.2, 48.3, 51.4, 54.3]) {
-    addBox(group, postMat, 4.35, 0.24, 0.36, 0, -0.24, z);
+    addBox(group, postMat, 4.35, 0.24, 0.36, 0, -0.24, off + z);
     for (const side of [-1, 1]) {
-      addCylinder(group, postMat, 0.19, 0.22, 2.75, side * 1.66, -0.12, z, 8);
-      addCylinder(group, mat(0x2f2620, 0.9), 0.23, 0.23, 0.24, side * 1.66, 1.26, z, 8);
+      addCylinder(group, postMat, 0.19, 0.22, 2.75, side * 1.66, -0.12, off + z, 8);
+      addCylinder(group, mat(0x2f2620, 0.9), 0.23, 0.23, 0.24, side * 1.66, 1.26, off + z, 8);
     }
   }
   for (const side of [-1, 1]) {
-    addBox(group, mat(0xc4b18a, 0.95), 0.09, 0.09, 14.4, side * 1.66, 0.82, 48.1);
+    addBox(group, mat(0xc4b18a, 0.95), 0.09, 0.09, 14.4, side * 1.66, 0.82, off + 48.1);
   }
 
   // Breite Gangway vom Steg auf das Deck der Freedom.
-  const gangplank = addBox(group, mat(0x8a6540, 0.9), 4.6, 0.14, 1.5, 4.05, 1.42, 51.6);
+  const gangplank = addBox(group, mat(0x8a6540, 0.9), 4.6, 0.14, 1.5, 4.05, 1.42, off + 51.6);
   gangplank.rotation.z = 0.5;
   for (const side of [-1, 1]) {
-    const rail = addBox(group, postMat, 4.6, 0.11, 0.11, 4.05, 2.34, 51.6 + side * 0.68);
+    const rail = addBox(group, postMat, 4.6, 0.11, 0.11, 4.05, 2.34, off + 51.6 + side * 0.68);
     rail.rotation.z = 0.5;
     for (const end of [-1, 1]) {
       const px = 4.05 + end * 2.02;
       const py = 1.42 + end * 1.1;
-      addBox(group, postMat, 0.12, 0.95, 0.12, px, py + 0.46, 51.6 + side * 0.68);
+      addBox(group, postMat, 0.12, 0.95, 0.12, px, py + 0.46, off + 51.6 + side * 0.68);
     }
   }
 
-  const ship = new THREE.Group();
-  ship.position.set(9.6, 0, 52.6);
-  ship.scale.setScalar(1.4);
-  group.add(ship);
-  const hullMat = mat(0x5b3924, 0.9);
-  const hullDark = mat(0x3f2a1c, 0.9);
-  const deckMat = mat(0x8a6540, 0.9);
-  const mastMat = mat(0x5a3c25, 0.9);
+  // Zollhäuschen am Anfang des Stegs.
+  const hutX = -4.2, hutZ = off + 42.6;
+  const hutBaseY = terrainHeightLocal(island, hutX, hutZ);
+  const hut = new THREE.Group();
+  hut.position.set(hutX, Math.max(hutBaseY, 0.1), hutZ);
+  group.add(hut);
+  addBox(hut, mat(0xe2d0a8, 0.9), 3.2, 2.6, 2.8, 0, 1.3, 0);
+  addBox(hut, mat(0x8e3a2c, 0.9), 3.7, 0.32, 3.3, 0, 2.8, 0);
+  addBox(hut, mat(0x4a3020, 0.9), 0.95, 1.75, 0.1, 0.5, 0.9, -1.42);
+  addBox(hut, uniqueMat({ color: 0xffd98a, roughness: 0.35, emissive: 0xb06b1d, emissiveIntensity: 0.55 }), 0.85, 0.7, 0.1, -0.85, 1.55, -1.42, false);
+  addColliderFromCenter(island.x + hutX, island.z + hutZ, 3.4, 3.0, 'harbor-hut');
 
-  addBox(ship, hullMat, 5.2, 2.5, 13.2, 0, 0.35, 0);
-  addBox(ship, hullDark, 5.46, 0.34, 13.5, 0, 1.5, 0);
-  addBox(ship, deckMat, 4.9, 0.22, 11.9, 0, 1.68, 0.2);
-  addBox(ship, hullMat, 4.0, 2.3, 3.0, 0, 0.35, 8.0);
-  addBox(ship, hullMat, 2.5, 2.0, 2.2, 0, 0.35, 10.2);
-  addBox(ship, hullDark, 1.1, 1.55, 1.8, 0, 0.35, 11.7);
-  addBox(ship, hullMat, 4.72, 1.55, 2.65, 0, 2.42, -5.7);
-  addBox(ship, deckMat, 4.5, 0.16, 2.45, 0, 3.25, -5.7);
-  for (const side of [-1, 1]) {
-    addBox(ship, hullDark, 5.42, 0.26, 12.9, 0, 1.82, 0.25 * side);
-    addBox(ship, mastMat, 0.15, 0.85, 12.4, side * 2.52, 2.35, 0.2);
-    addBox(ship, mastMat, 0.15, 0.85, 2.4, side * 2.25, 3.78, -5.7);
-  }
-  addBox(ship, mastMat, 4.4, 0.15, 0.15, 0, 4.2, -6.95);
-  for (const x of [-1.35, 1.35]) addBox(ship, lanternMat, 0.52, 0.66, 0.16, x, 2.72, -7.04, false);
-
-  addCylinder(ship, mastMat, 0.2, 0.32, 18.6, 0, 11.0, -1.2, 10);
-  addBox(ship, mastMat, 9.0, 0.22, 0.22, 0, 15.55, -1.2);
-  addCylinder(ship, hullDark, 0.95, 0.78, 0.72, 0, 17.35, -1.2, 12);
-  addBox(ship, mat(0x9f302c, 0.9), 1.9, 0.58, 0.08, 1.05, 20.05, -1.2);
-
-  const sailTex = makeSailTexture();
-  const sailMat = uniqueMat({ map: sailTex, roughness: 0.92, side: THREE.FrontSide });
-  const sailN = new THREE.Mesh(new THREE.PlaneGeometry(8.25, 7.25), sailMat);
-  sailN.position.set(0, 11.95, -1.55);
-  sailN.rotation.y = Math.PI;
-  sailN.castShadow = true;
-  ship.add(sailN);
-  const sailS = new THREE.Mesh(new THREE.PlaneGeometry(8.25, 7.25), sailMat);
-  sailS.position.set(0, 11.95, -0.86);
-  sailS.castShadow = true;
-  ship.add(sailS);
-
-  addCylinder(ship, mastMat, 0.16, 0.24, 13.4, 0, 8.45, 4.35, 8);
-  addBox(ship, mastMat, 6.2, 0.18, 0.18, 0, 11.55, 4.35);
-  const foreSail = new THREE.Mesh(new THREE.PlaneGeometry(5.7, 4.8), mat(0xeee4cd, 0.92));
-  foreSail.position.set(0, 8.95, 4.52);
-  foreSail.rotation.y = Math.PI;
-  foreSail.castShadow = true;
-  ship.add(foreSail);
-  const foreSailBack = foreSail.clone();
-  foreSailBack.position.z = 4.18;
-  foreSailBack.rotation.y = 0;
-  ship.add(foreSailBack);
-
-  for (let i = 0; i < 4; i++) {
-    addBox(ship, hullDark, 0.72, 0.5, 0.14, -1.35 + i * 0.9, 1.2, 6.85 + i * 0.02);
-  }
-  addCylinder(ship, mat(0x7a5634, 0.9), 0.55, 0.7, 0.7, -2.05, 2.4, -3.4, 10);
-  addCylinder(ship, mat(0x7a5634, 0.9), 0.55, 0.7, 0.7, 2.05, 2.4, -3.4, 10);
+  // Ladekran am Kai.
+  const crane = new THREE.Group();
+  crane.position.set(-3.7, 0.05, off + 47.2);
+  group.add(crane);
+  const iron = mat(0x4a4642, 0.7, 0.35);
+  const craneWood = mat(0x6b4529, 0.9);
+  addCylinder(crane, craneWood, 0.26, 0.34, 4.6, 0, 2.3, 0, 8);
+  const boom = addBox(crane, craneWood, 0.22, 0.22, 5.6, 1.55, 4.2, 0);
+  boom.rotation.x = -0.38;
+  boom.rotation.y = 0.42;
+  addCylinder(crane, iron, 0.05, 0.05, 2.2, 2.25, 3.0, 1.35, 6);
+  addBox(crane, iron, 0.8, 0.7, 0.8, 2.25, 1.9, 1.35);
 }

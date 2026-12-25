@@ -13,9 +13,13 @@ export const WALL_PALETTES = [
 ];
 
 export const ISLAND_PALETTES = {
+  windrufer: { wall: 0xe7d3ad, roof: 0xb34a35, trim: 0x543527, floor: 0x8d6642, table: 0x7c5234, base: 0x8c8277 },
   sonneninsel: { wall: 0xd9b57e, roof: 0x9a5d3b, trim: 0x5a3925, floor: 0xa1774a, table: 0x805838, base: 0xb99a6d },
   nebeldschungel: { wall: 0xb79664, roof: 0x726031, trim: 0x493222, floor: 0x896845, table: 0x755234, base: 0x8c7c60 },
-  kristallriff: { wall: 0xa9ada1, roof: 0x3d4c55, trim: 0x40342c, floor: 0x7f6950, table: 0x6c523b, base: 0x7b807c }
+  kristallriff: { wall: 0xa9ada1, roof: 0x3d4c55, trim: 0x40342c, floor: 0x7f6950, table: 0x6c523b, base: 0x7b807c },
+  frostkrone: { wall: 0xc8d9e0, roof: 0x37546b, trim: 0x2f3d47, floor: 0x7c8790, table: 0x5d6a74, base: 0xa8bac4 },
+  feuerberg: { wall: 0x8e7b6d, roof: 0x5a2c22, trim: 0x33211b, floor: 0x554741, table: 0x4b3a33, base: 0x5e5752 },
+  sturminsel: { wall: 0xc2c9b4, roof: 0x3c5250, trim: 0x333f35, floor: 0x7c7f69, table: 0x61674f, base: 0x8b9280 }
 };
 
 export const PROPS = {

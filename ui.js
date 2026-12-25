@@ -1,4 +1,4 @@
-import { state, SHOP_ITEMS, RECIPES, DRINKS, ARMORS, weaponName, fmt } from './state.js';
+import { state, SHOP_ITEMS, RECIPES, DRINKS, ARMORS, TREASURE_GOAL, SHIP_RECIPE, weaponName, fmt } from './state.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -14,8 +14,12 @@ const el = {
   bagBtn: $('bag-btn'), attackBtn: $('attack-btn'),
   bagMenu: $('bag-menu'), closeBag: $('close-bag'),
   bagWeapon: $('bag-weapon'), bagArmor: $('bag-armor'), bagGold: $('bag-gold'),
-  bagTreasures: $('bag-treasures'), bagIron: $('bag-iron'), bagFruit: $('bag-fruit'),
+  bagTreasures: $('bag-treasures'), bagIron: $('bag-iron'), bagWood: $('bag-wood'),
+  bagShip: $('bag-ship'), bagFruit: $('bag-fruit'),
   bagMap: $('bag-map'), bagBounty: $('bag-bounty'), bagNote: $('bag-note'),
+  shipValue: $('ship-value'), weatherIcon: $('weather-icon'), weatherLabel: $('weather-label'),
+  weatherTime: $('weather-time'), shipcard: $('shipcard'), shipcardTitle: $('shipcard-title'),
+  helpText: $('help-text'),
   serviceMenu: $('service-menu'), serviceKicker: $('service-kicker'),
   serviceIcon: $('service-icon'), serviceTitle: $('service-title'),
   serviceSubtitle: $('service-subtitle'), serviceGold: $('service-gold'),
@@ -48,6 +52,7 @@ export function initUI(h) {
     if (action === 'buy') handlers.onBuy?.(id);
     else if (action === 'craft') handlers.onCraft?.(id);
     else if (action === 'drink') handlers.onDrink?.(id);
+    else if (action === 'ship') handlers.onShip?.(id);
     renderService();
   });
 
@@ -142,21 +147,50 @@ export function updateHud() {
   el.gold.textContent = fmt(state.gold);
   el.weaponValue.textContent = weaponName();
   el.armorValue.textContent = ARMORS[state.armorTier]?.label ?? 'Keine';
-  el.islandCount.textContent = `${state.found} / 4`;
+  el.islandCount.textContent = `${state.found} / ${TREASURE_GOAL}`;
   el.bountyValue.textContent = fmt(state.bounty);
-  const pct = Math.round(state.found / 4 * 100);
+  el.shipValue.textContent = state.hasShip ? state.shipName : 'Nicht gebaut';
+  const pct = Math.round(state.found / TREASURE_GOAL * 100);
   el.discover.textContent = `${pct}%`;
   el.discoverbar.style.width = `${pct}%`;
 
   if (state.won) {
     el.questTitle.textContent = 'König der Piraten';
-    el.quest.textContent = 'Alle vier Schätze sind geborgen! Die Meere gehören dir.';
+    el.quest.textContent = `Alle ${TREASURE_GOAL} Schätze sind geborgen! Die Meere gehören dir.`;
+  } else if (state.hasShip) {
+    el.questTitle.textContent = 'Kurs auf die sieben Inseln';
+    el.quest.textContent = `Die ${state.shipName} liegt am Steg. Bereise die 60-km-Welt und finde alle Schätze · ${state.found}/${TREASURE_GOAL}`;
   } else {
-    el.questTitle.textContent = 'Die vier Schätze der Inseln';
-    el.quest.textContent = `Finde die vier Schätze und werde König der Piraten · ${state.found}/4`;
+    el.questTitle.textContent = 'Die Schätze der sieben Inseln';
+    el.quest.textContent = `Baue in der Werft ein Schiff, bereise die 60-km-Welt und finde alle Schätze · ${state.found}/${TREASURE_GOAL}`;
   }
   el.compassRow.classList.toggle('show', state.hasMap || state.hasCompass);
   updateBag();
+}
+
+export function updateEnvironment(weather, hour) {
+  if (!el.weatherIcon) return;
+  const h = parseInt(hour, 10);
+  const night = h >= 20 || h < 5;
+  el.weatherIcon.textContent = night
+    ? (weather.type === 'clear' || weather.type === 'partly' ? '🌙' : weather.icon)
+    : weather.icon;
+  el.weatherLabel.textContent = weather.label;
+  el.weatherTime.textContent = hour;
+  el.weatherTime.dataset.type = weather.type;
+  el.weatherLabel.dataset.type = weather.type;
+}
+
+let sailingUi = false;
+export function setSailing(on) {
+  if (sailingUi === on) return;
+  sailingUi = on;
+  if (!el.shipcard) return;
+  el.shipcard.classList.toggle('sailing', on);
+  el.shipcardTitle.textContent = on ? '⛵ MS Freiheit · Auf See' : '🏴‍☠️ Freier Seefahrer';
+  el.helpText.innerHTML = on
+    ? 'W / S oder Joystick: Fahrt &amp; Bremsen<br>A / D: Ruder · Ziehen: Kamera<br>E: Anlegen, sobald Land in Sicht ist'
+    : 'Joystick / WASD: bewegen · ⚔ angreifen<br>Türen, Händler &amp; Schiffe: E / Aktion<br>60 km Open World · 7 Inseln · 7 Schätze';
 }
 
 export function updateCompass(angleRad, text) {
@@ -179,14 +213,16 @@ export function updateBag() {
   el.bagWeapon.textContent = weaponName();
   el.bagArmor.textContent = ARMORS[state.armorTier]?.name ?? 'Keine';
   el.bagGold.textContent = fmt(state.gold);
-  el.bagTreasures.textContent = `${state.found} / 4`;
+  el.bagTreasures.textContent = `${state.found} / ${TREASURE_GOAL}`;
   el.bagIron.textContent = `${state.iron}`;
+  if (el.bagWood) el.bagWood.textContent = `${state.wood}`;
+  if (el.bagShip) el.bagShip.textContent = state.hasShip ? `${state.shipName} · seetüchtig` : 'Nicht gebaut';
   el.bagFruit.textContent = state.hasFruit ? 'Gegessen (+25 LP, +1 Schaden)' : 'Nicht gegessen';
   el.bagMap.textContent = state.hasMap ? 'Gekauft' : (state.hasCompass ? 'Kompass an Bord' : 'Nicht gekauft');
   el.bagBounty.textContent = fmt(state.bounty);
   el.bagNote.textContent = state.hasFruit
     ? 'Die Teufelsfrucht wirkt: Du bist stärker und zäher als jeder gewöhnliche Pirat.'
-    : 'Tipp: Im Kontor gibt es Ausrüstung, in der Schmiede Rüstungen und in der Taverne stärkende Getränke.';
+    : 'Tipp: Im Kontor gibt es Bauholz und Ausrüstung, in der Schmiede Rüstungen, in der Werft die MS Freiheit und in der Taverne stärkende Getränke.';
 }
 
 export function bagVisible() { return el.bagMenu.classList.contains('show'); }
@@ -272,6 +308,21 @@ export function renderService() {
         cost, disabled: short, label: 'TRINKEN', action: 'drink', id: drink.id
       });
     }).join('');
+  } else if (station.kind === 'shipyard') {
+    const r = SHIP_RECIPE;
+    const owned = state.hasShip;
+    const missingGold = state.gold < r.gold;
+    const missingIron = state.iron < r.iron;
+    const missingWood = state.wood < r.wood;
+    const disabled = owned || missingGold || missingIron || missingWood;
+    const label = owned ? 'GEBAUT' : missingWood ? 'ZU WENIG HOLZ' : missingIron ? 'ZU WENIG ERZ' : missingGold ? 'ZU WENIG GOLD' : 'SCHIFF BAUEN';
+    const cost = owned
+      ? '<span class="short">Liegt am Hafensteg</span>'
+      : `🪙 ${r.gold} · ⛏️ ${r.iron} Erz · 🪵 ${r.wood} Holz`;
+    el.serviceList.innerHTML = itemCard({
+      icon: r.icon, name: r.name, desc: r.desc, owned, cost, disabled,
+      label, action: 'ship', id: r.id
+    }) + `<div class="ship-build-note">${r.note}</div>`;
   }
 }
 

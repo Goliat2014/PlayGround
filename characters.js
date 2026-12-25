@@ -38,7 +38,8 @@ export function createPirate(tunic = 0x284f63, bandana = 0x9c3030, opts = {}) {
   brim.position.set(0, 4.58, 0);
   const hat = mesh(new THREE.CylinderGeometry(0.52, 0.64, 0.62, 14), cloth, body);
   hat.position.set(0, 4.91, 0);
-  const hatband = mesh(new THREE.CylinderGeometry(0.65, 0.65, 0.12, 14), opts.bandanaBand ?? goldMat, body);
+  const bandMat = opts.bandanaBand != null ? mat(opts.bandanaBand, 0.72) : goldMat;
+  const hatband = mesh(new THREE.CylinderGeometry(0.65, 0.65, 0.12, 14), bandMat, body);
   hatband.position.set(0, 4.79, 0);
 
   if (opts.apron != null) {
@@ -197,7 +198,8 @@ export function createEnemy(x, z, island, index) {
 export function addNpcToWorld(spec) {
   const scale = spec.scale ?? 0.75;
   const root = createPirate(spec.tunic ?? 0x3f6270, spec.bandana ?? 0x8c3a2f, {
-    apron: spec.apron ?? null
+    apron: spec.apron ?? null,
+    bandanaBand: spec.bandana ?? 0xdcb04d
   });
   root.scale.setScalar(scale);
   if (spec.sword === false) root.userData.swordPivot.visible = false;
@@ -217,7 +219,8 @@ export function addNpcToWorld(spec) {
   const npc = {
     spec, root, label, kind: spec.kind || 'villager', role: spec.role || '',
     homeX: spec.x, homeZ: spec.z, radius: spec.wander?.radius ?? 0, speed: spec.wander?.speed ?? 0,
-    phase: spec.wander?.phase ?? 0, moving: 0, baseRot: spec.rotY ?? 0
+    phase: spec.wander?.phase ?? 0, moving: 0, baseRot: spec.rotY ?? 0,
+    homeY: spec.baseY + lift, lift
   };
   npcs.push(npc);
   return npc;
@@ -248,6 +251,12 @@ export function updateNpcs(dt, elapsed) {
     } else {
       ud.arms[0].rotation.x = Math.sin(elapsed * 1.2 + npc.phase) * 0.09;
       ud.body.position.y = Math.sin(elapsed * 1.6 + npc.phase) * 0.025;
+    }
+    // Wandernde Dorfbewohner bleiben auf dem Boden ihrer Insel.
+    if (npc.spec.island) {
+      const gy = terrainHeightWorld(npc.spec.island, root.position.x, root.position.z) + (npc.lift ?? 0.2);
+      const targetY = Math.max(gy, npc.homeY - 1.2);
+      root.position.y += (targetY - root.position.y) * Math.min(1, dt * 6);
     }
   }
 }

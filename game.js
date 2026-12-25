@@ -4,14 +4,26 @@ import {
 } from './core.js';
 import {
   islands, WATER_Y, surfaceAt, terrainHeightWorld, riverDistance,
-  buildTerrainWorld, decorateWorld, water
+  buildTerrainWorld, decorateWorld, water, waveHeightAt, updateWorldFx,
+  findIslandAt, nearestIsland
 } from './terrain.js';
 import { buildMainTown } from './town.js';
 import { buildVillages } from './villages.js';
 import { buildingContains } from './structures.js';
 import { createHero, createEnemy, addNpcToWorld, updateNpcs } from './characters.js';
 import { npcSpecs } from './props.js';
-import { state, SHOP_ITEMS, RECIPES, DRINKS, swordDamage, damageReduction } from './state.js';
+import {
+  state, SHOP_ITEMS, RECIPES, DRINKS, TREASURE_GOAL, SHIP_RECIPE,
+  swordDamage, damageReduction, fmtDist
+} from './state.js';
+import { buildForests, forestStats } from './forests.js';
+import { initAnimals, updateAnimals, animals } from './animals.js';
+import { initWeather, updateWeather, weatherState, getHourString, setWeather, setTime } from './weather.js';
+import {
+  initShip, revealShip, resetShipToBerth, ship, updateShipVisual, shipForward,
+  SHIP_BERTH, SHIP_MAX_SPEED, SHIP_ACCEL
+} from './ship.js';
+import { harborOffsetOf } from './harbor.js';
 import * as UI from './ui.js';
 
 // ---------------------------------------------------------------- world build
@@ -19,7 +31,11 @@ buildTerrainWorld();
 buildMainTown();
 buildVillages();
 decorateWorld();
+buildForests();
+initAnimals();
 for (const spec of npcSpecs) addNpcToWorld(spec);
+initShip();
+initWeather();
 
 const chestByWorld = chests;
 
@@ -43,7 +59,10 @@ const enemySpawns = [
   { island: islands[0], name: 'Marine-Späher', hp: 3, damage: 10, spots: [[-18, -27], [11, -32], [23, -25], [-23, 27], [20, 28], [2, -39]] },
   { island: islands[1], name: 'Wüstenbandit', hp: 4, damage: 12, spots: [[-16, 12], [-18, -6], [21, -6], [-4, 21], [10, 18]] },
   { island: islands[2], name: 'Dschungelpirat', hp: 4, damage: 13, spots: [[-20, 10], [-18, -9], [15, -15], [11, 21], [25, 21], [-8, 25]] },
-  { island: islands[3], name: 'Riffräuber', hp: 5, damage: 14, spots: [[-16, 12], [-17, -7], [18, -5], [1, 21], [17, 16]] }
+  { island: islands[3], name: 'Riffräuber', hp: 5, damage: 14, spots: [[-16, 12], [-17, -7], [18, -5], [1, 21], [17, 16]] },
+  { island: islands[4], name: 'Eisbandit', hp: 6, damage: 15, spots: [[-20, 14], [-18, -12], [20, -8], [0, 28], [18, 24], [-30, 4]] },
+  { island: islands[5], name: 'Vulkanpirat', hp: 6, damage: 16, spots: [[-20, 14], [-18, -12], [20, -8], [0, 28], [18, 24], [-30, 4]] },
+  { island: islands[6], name: 'Sturmpirat', hp: 7, damage: 17, spots: [[-20, 14], [-18, -12], [20, -8], [0, 28], [18, 24], [-30, 4]] }
 ];
 
 let enemyIndex = 0;
@@ -70,6 +89,7 @@ scene.add(hero);
 
 const homeIsland = islands[0];
 const spawnPoint = { x: homeIsland.x, z: homeIsland.z + 33 };
+const HARBOR_OFF = harborOffsetOf(homeIsland);
 const camDesired = new THREE.Vector3();
 const camLook = new THREE.Vector3();
 
@@ -77,7 +97,11 @@ const camLook = new THREE.Vector3();
 function inHarborDock(x, z) {
   const lx = x - homeIsland.x;
   const lz = z - homeIsland.z;
-  return Math.abs(lx) <= 1.15 && lz >= 41.6 && lz <= 54.8;
+  return Math.abs(lx) <= 1.15 && lz >= HARBOR_OFF + 41.6 && lz <= HARBOR_OFF + 54.9;
+}
+
+function spawnOnDock() {
+  return { x: homeIsland.x, z: homeIsland.z + HARBOR_OFF + 53.6 };
 }
 
 function groundY(x, z) {
@@ -98,13 +122,19 @@ const player = {
   rotY: 0, attackCd: 0, swing: 0, invuln: 0, walkPhase: 0, moveAmt: 0, wobble: 0
 };
 hero.position.set(player.x, player.y, player.z);
+state.visited.windrufer = true;
 
 let insideBuilding = null;
 let camYaw = 0;
 let yawAutoTarget = null;
 let zoomBase = 22;
 let zoomFactor = 1;
+let landZoom = 22;
 let elapsed = 0;
+let lastEnv = null;
+let envHudTimer = 0;
+let shoreMsgCd = 0;
+let lastCoastVisit = null;
 let deadPending = false;
 let interaction = null;
 let compassTimer = 1;
@@ -118,6 +148,7 @@ UI.initUI({
   onBuy: (id) => buyItem(id),
   onCraft: (id) => craftItem(id),
   onDrink: (id) => drinkItem(id),
+  onShip: (id) => buildShip(id),
   onResume: () => handleResume(),
   onRestart: () => location.reload(),
   onModalChange: () => { UI.resetJoy(); keys.clear(); },
@@ -137,6 +168,9 @@ function buyItem(id) {
   } else if (id === 'erz') {
     state.iron += 1;
     UI.showToast('⛏️ +1 Eisenerz für die Schmiede');
+  } else if (id === 'holz') {
+    state.wood += 1;
+    UI.showToast('🪵 +1 Bauholz für die Werft');
   } else if (id === 'karte') {
     state.hasMap = true;
     UI.showToast('🗺️ Schatzkarte gekauft – die Anzeige führt dich zum nächsten Schatz');
@@ -174,6 +208,25 @@ function drinkItem(id) {
   state.tipsy = Math.min(100, state.tipsy + drink.tipsy);
   UI.showToast(`🍻 ${drink.name}! Prost, Käpt'n!`, 2400);
   UI.updateHud();
+}
+
+function buildShip() {
+  const r = SHIP_RECIPE;
+  if (state.hasShip) return;
+  if (state.gold < r.gold || state.iron < r.iron || state.wood < r.wood) return;
+  state.gold -= r.gold;
+  state.iron -= r.iron;
+  state.wood -= r.wood;
+  state.hasShip = true;
+  revealShip();
+  UI.showToast(`⛵ Die ${state.shipName} ist vom Stapel gelaufen! Sie liegt am Hafensteg vertäut.`, 3600);
+  UI.updateHud();
+}
+
+function markVisited(island, announce = true) {
+  if (!island || state.visited[island.id]) return;
+  state.visited[island.id] = true;
+  if (announce) UI.showToast(`🏝️ ${island.name} entdeckt – ${island.biomeLabel}`, 3000);
 }
 
 // -------------------------------------------------------------------- combat
@@ -266,19 +319,19 @@ function openChest(chest) {
   if (data.open) return;
   data.open = true;
   data.lidTarget = -1.85;
-  state.found = Math.min(4, state.found + 1);
+  state.found = Math.min(TREASURE_GOAL, state.found + 1);
   state.gold += 80;
   state.iron += 1;
-  UI.showToast(`🗝️ ${data.name}: +80 Dublonen, +1 Eisenerz (${state.found}/4)`, 3200);
+  UI.showToast(`🗝️ ${data.name}: +80 Dublonen, +1 Eisenerz (${state.found}/${TREASURE_GOAL})`, 3200);
   UI.updateHud();
-  if (state.found >= 4 && !state.won) {
+  if (state.found >= TREASURE_GOAL && !state.won) {
     state.won = true;
     UI.updateHud();
     setTimeout(() => {
       if (deadPending) return;
       UI.openMenu(
         '🏴‍☠️ König der Piraten!',
-        'Alle vier Schätze der Inseln sind geborgen. Die Meere feiern deinen Namen – erkunde weiter, handle, schmiede und genieße den Rum!',
+        'Alle sieben Schätze der 60-km-Welt sind geborgen. Die Meere feiern deinen Namen – erkunde weiter, handle, schmiede, segle und genieße den Rum!',
         'WEITER ERKUNDEN'
       );
     }, 1000);
@@ -291,7 +344,155 @@ function performInteract() {
     openChest(interaction.target);
   } else if (interaction.type === 'station') {
     UI.openService(interaction.target);
+  } else if (interaction.type === 'board') {
+    boardShip();
+  } else if (interaction.type === 'land') {
+    landAt(interaction.target);
   }
+}
+
+function boardShip() {
+  if (!state.hasShip || ship.sailing) return;
+  ship.sailing = true;
+  ship.speed = 0;
+  ship.turn = 0;
+  landZoom = zoomBase;
+  camYaw = ship.heading + Math.PI + 0.32;
+  yawAutoTarget = null;
+  zoomBase = 32;
+  UI.setSailing(true);
+  UI.showToast('⛵ Leinen los! W/S = Fahrt · A/D = Ruder · E = Anlegen', 3200);
+  updateInteraction();
+}
+
+/** Finds a walkable beach point on the line between the ship and the island centre. */
+function findLanding(island) {
+  if (!island) return null;
+  const dx = island.x - ship.x;
+  const dz = island.z - ship.z;
+  const len = Math.hypot(dx, dz) || 1;
+  const ux = dx / len, uz = dz / len;
+  for (let t = 0; t <= len + island.r; t += 0.9) {
+    const x = ship.x + ux * t;
+    const z = ship.z + uz * t;
+    const h = surfaceAt(x, z);
+    if (h <= WATER_Y + 0.65) continue;
+    const ix = x + ux * 2.4, iz = z + uz * 2.4;
+    if (surfaceAt(ix, iz) > WATER_Y + 0.85 && !blockedAt(ix, iz, 0.9)) {
+      return { x: ix, z: iz };
+    }
+  }
+  return null;
+}
+
+function landAt(island) {
+  if (!ship.sailing || !island) return;
+  let spot = null;
+  if (island.id === 'windrufer' && Math.hypot(ship.x - SHIP_BERTH.x, ship.z - SHIP_BERTH.z) < 110) {
+    spot = spawnOnDock();
+  }
+  if (!spot) spot = findLanding(island);
+  if (!spot) {
+    UI.showToast('🌊 Hier ist keine sichere Anlegestelle – such eine flachere Küste.', 2600);
+    return;
+  }
+  ship.sailing = false;
+  ship.speed = 0;
+  ship.turn = 0;
+  UI.setSailing(false);
+  zoomBase = landZoom;
+  player.x = spot.x;
+  player.z = spot.z;
+  player.y = groundY(spot.x, spot.z);
+  player.invuln = 1.1;
+  player.rotY = Math.atan2(-(island.x - spot.x), -(island.z - spot.z));
+  hero.position.set(player.x, player.y, player.z);
+  hero.rotation.set(0, player.rotY, 0);
+  markVisited(island, false);
+  UI.updateHud();
+  UI.showToast(`⚓ Angelegt auf ${island.name} – ${island.biomeLabel}`, 3400);
+  updateInteraction();
+}
+
+function sailingSpeedAt(x, z, heading) {
+  const fx = Math.sin(heading), fz = Math.cos(heading);
+  return Math.max(
+    surfaceAt(x, z),
+    surfaceAt(x + fx * 11, z + fz * 11),
+    surfaceAt(x - fx * 7, z - fz * 7),
+    surfaceAt(x + fz * 4, z - fx * 4),
+    surfaceAt(x - fz * 4, z + fx * 4)
+  );
+}
+
+const WORLD_LIMIT = 29400;
+
+function updateShipSailing(dt) {
+  shoreMsgCd = Math.max(0, shoreMsgCd - dt);
+  let throttle = 0, steer = 0;
+  if (keys.has('KeyW') || keys.has('ArrowUp')) throttle += 1;
+  if (keys.has('KeyS') || keys.has('ArrowDown')) throttle -= 1;
+  if (keys.has('KeyA') || keys.has('ArrowLeft')) steer -= 1;
+  if (keys.has('KeyD') || keys.has('ArrowRight')) steer += 1;
+  throttle = THREE.MathUtils.clamp(throttle - UI.joy.y, -1, 1);
+  steer = THREE.MathUtils.clamp(steer + UI.joy.x, -1, 1);
+
+  const bonus = state.hasCompass ? 1.15 : 1;
+  const maxSpeed = SHIP_MAX_SPEED * bonus;
+  if (throttle > 0.05) ship.speed += SHIP_ACCEL * bonus * throttle * dt;
+  else if (throttle < -0.05) ship.speed += SHIP_ACCEL * 0.7 * bonus * throttle * dt;
+  else ship.speed += (0 - ship.speed) * Math.min(1, dt * 0.55);
+  ship.speed -= ship.speed * 0.08 * dt;
+  ship.speed = THREE.MathUtils.clamp(ship.speed, -maxSpeed * 0.42, maxSpeed);
+
+  const speedRatio = Math.min(1, Math.abs(ship.speed) / 45);
+  const directionSign = ship.speed < -3 ? -1 : 1;
+  ship.heading += steer * (0.36 + speedRatio * 0.58) * directionSign * dt;
+  ship.turn += (steer * speedRatio - ship.turn) * Math.min(1, dt * 3.5);
+
+  if (Math.abs(ship.speed) > 0.05) {
+    const fx = Math.sin(ship.heading), fz = Math.cos(ship.heading);
+    const nx = ship.x + fx * ship.speed * dt;
+    const nz = ship.z + fz * ship.speed * dt;
+    const outOfBounds = Math.abs(nx) > WORLD_LIMIT || Math.abs(nz) > WORLD_LIMIT;
+    const hitLand = sailingSpeedAt(nx, nz, ship.heading) > WATER_Y + 0.25;
+    if (outOfBounds || hitLand) {
+      ship.speed *= -0.22;
+      if (shoreMsgCd <= 0) {
+        shoreMsgCd = 2.4;
+        UI.showToast('⚠️ Flaches Wasser – die MS Freiheit läuft auf Grund! Dreh bei oder leg an.', 2200);
+      }
+    } else {
+      ship.x = nx;
+      ship.z = nz;
+    }
+  }
+
+  // Keep the player marker on the ship for compass, weather and enemy distance checks.
+  player.x = ship.x;
+  player.z = ship.z;
+
+  // First visit toast when the shore comes into view.
+  const near = nearestIsland(ship.x, ship.z);
+  if (near.island && near.distance < 60 && !state.visited[near.island.id]) {
+    markVisited(near.island);
+  }
+}
+
+function syncHeroToDeck() {
+  const fx = Math.sin(ship.heading), fz = Math.cos(ship.heading);
+  const deckY = ship.group.position.y + 2.56;
+  hero.position.set(ship.x - fx * 0.8, deckY, ship.z - fz * 0.8);
+  hero.rotation.set(ship.group.rotation.x * -0.45, ship.heading + Math.PI, ship.group.rotation.z * -0.45);
+  hero.visible = true;
+  const ud = hero.userData;
+  ud.legs[0].rotation.x = 0;
+  ud.legs[1].rotation.x = 0;
+  ud.arms[0].rotation.x = Math.sin(elapsed * 1.4) * 0.12 - 0.1;
+  ud.arms[1].rotation.x = -0.32 + Math.sin(elapsed * 1.1) * 0.06;
+  ud.arms[1].rotation.z += (0 - ud.arms[1].rotation.z) * 0.15;
+  ud.body.rotation.y += (0 - ud.body.rotation.y) * 0.2;
+  ud.body.position.y = Math.sin(elapsed * 1.6) * 0.03;
 }
 
 function handleResume() {
@@ -394,6 +595,12 @@ function updatePlayer(dt) {
   }
   if (!nowInside) yawAutoTarget = null;
   insideBuilding = nowInside;
+
+  const here = findIslandAt(player.x, player.z);
+  if (here && here !== lastCoastVisit) {
+    lastCoastVisit = here;
+    markVisited(here);
+  }
 
   hero.position.set(player.x, player.y, player.z);
   hero.rotation.y = player.rotY;
@@ -512,6 +719,18 @@ function updateEnemies(dt) {
 // --------------------------------------------------------------- interaction
 function updateInteraction() {
   let best = null;
+  if (ship.sailing) {
+    const near = nearestIsland(ship.x, ship.z);
+    if (near.island && near.distance < 36 && findLanding(near.island)) {
+      best = {
+        type: 'land', target: near.island,
+        prompt: `⚓ Auf ${near.island.name} anlegen`, dist: near.distance
+      };
+    }
+    interaction = best;
+    UI.setInteract(best ? best.prompt : null);
+    return;
+  }
   if (insideBuilding) {
     for (const s of stations) {
       if (s.building !== insideBuilding) continue;
@@ -529,6 +748,12 @@ function updateInteraction() {
       best = { type: 'chest', target: chest, prompt: `🗝️ ${chest.userData.name} öffnen`, dist: d };
     }
   }
+  if (state.hasShip && !ship.sailing) {
+    const d = Math.hypot(ship.x - player.x, ship.z - player.z);
+    if (d < 25 && (!best || d < best.dist)) {
+      best = { type: 'board', target: ship, prompt: `⛵ ${state.shipName} betreten`, dist: d };
+    }
+  }
   interaction = best;
   UI.setInteract(best ? best.prompt : null);
 }
@@ -539,6 +764,22 @@ function updateCamera(dt, snap = false) {
     const diff = shortestAngle(yawAutoTarget - camYaw);
     camYaw += diff * Math.min(1, dt * 2.8);
     if (Math.abs(diff) < 0.01) yawAutoTarget = null;
+  }
+  if (ship.sailing) {
+    zoomFactor += (1 - zoomFactor) * Math.min(1, dt * 4);
+    const dist = zoomBase * zoomFactor;
+    const height = dist * 0.78 + 5;
+    camDesired.set(
+      ship.x + Math.sin(camYaw) * dist,
+      ship.group.position.y + height,
+      ship.z + Math.cos(camYaw) * dist
+    );
+    if (snap) camera.position.copy(camDesired);
+    else camera.position.lerp(camDesired, Math.min(1, dt * 4.5));
+    const fx = Math.sin(ship.heading), fz = Math.cos(ship.heading);
+    camLook.set(ship.x + fx * 11, ship.group.position.y + 3.6, ship.z + fz * 11);
+    camera.lookAt(camLook);
+    return;
   }
   const targetFactor = insideBuilding ? 0.74 : 1;
   zoomFactor += (targetFactor - zoomFactor) * Math.min(1, dt * 4);
@@ -617,7 +858,8 @@ function updateCompassTarget() {
   const rightDot = Math.cos(camYaw) * nx + (-Math.sin(camYaw)) * nz;
   const angle = Math.atan2(-upDot, rightDot);
   const dir = upDot > 0.72 ? ' · geradeaus' : '';
-  UI.updateCompass(angle, `${nearest.userData.name} · ${Math.round(bestD)} m${dir}`);
+  const travel = ship.sailing ? ` · ${nearest.userData.island?.name ?? ''}` : '';
+  UI.updateCompass(angle, `${nearest.userData.name} · ${fmtDist(bestD)}${dir}${travel}`);
 }
 
 // ---------------------------------------------------------------------- input
@@ -634,7 +876,7 @@ window.addEventListener('keydown', (e) => {
     }
     keys.clear();
     UI.resetJoy();
-    UI.openMenu('Pause', 'Die Meere warten. Erkunde die Inseln, handle, schmiede und suche die vier Schätze.', 'WEITER SPIELEN');
+    UI.openMenu('Pause', 'Die Meere warten. Erkunde die sieben Inseln, segle mit der MS Freiheit, handle, schmiede und suche alle Schätze.', 'WEITER SPIELEN');
     return;
   }
   if (code === 'KeyB' || code === 'Tab') {
@@ -650,7 +892,7 @@ window.addEventListener('keydown', (e) => {
   if (code === 'KeyP') {
     keys.clear();
     UI.resetJoy();
-    UI.openMenu('Pause', 'Die Meere warten. Erkunde die Inseln, handle, schmiede und suche die vier Schätze.', 'WEITER SPIELEN');
+    UI.openMenu('Pause', 'Die Meere warten. Erkunde die sieben Inseln, segle mit der MS Freiheit, handle, schmiede und suche alle Schätze.', 'WEITER SPIELEN');
     return;
   }
   keys.add(code);
@@ -691,17 +933,18 @@ window.addEventListener('resize', () => {
 const clock = new THREE.Clock();
 
 function updateWorldAmbience(dt) {
-  water.position.y = WATER_Y + Math.sin(elapsed * 0.8) * 0.05;
-  for (const c of clouds) {
-    c.group.position.x += c.speed * dt;
-    if (c.group.position.x > 720) c.group.position.x = -720;
-  }
   for (const chest of chests) {
     const target = chest.userData.lidTarget;
     if (target == null) continue;
     const lid = chest.userData.lid;
     lid.rotation.x += (target - lid.rotation.x) * Math.min(1, dt * 7);
   }
+}
+
+const iceIsland = islands.find((i) => i.kind === 'ice');
+
+function focusIsSnowy(focus) {
+  return Boolean(iceIsland) && Math.hypot(focus.x - iceIsland.x, focus.z - iceIsland.z) < iceIsland.r * 1.35;
 }
 
 function frame() {
@@ -711,19 +954,41 @@ function frame() {
 
   const modal = UI.anyModalOpen();
   if (!modal) {
-    updatePlayer(dt);
-    updateEnemies(dt);
-    updateNpcs(dt, elapsed);
-    updateInteraction();
+    if (ship.sailing) {
+      updateShipSailing(dt);
+      updateNpcs(dt, elapsed);
+      updateInteraction();
+    } else {
+      updatePlayer(dt);
+      updateEnemies(dt);
+      updateNpcs(dt, elapsed);
+      updateInteraction();
+    }
   } else {
     UI.setInteract(null);
   }
 
+  const focus = ship.sailing
+    ? { x: ship.x, y: 1.5, z: ship.z }
+    : { x: player.x, y: player.y, z: player.z };
+  const env = updateWeather(dt, elapsed, focus, focusIsSnowy(focus) || Boolean(weatherState.forcedSnow));
+  lastEnv = env;
+  updateWorldFx(dt, elapsed, env, focus);
+  updateShipVisual(dt, elapsed, env);
+  if (ship.sailing) syncHeroToDeck();
+  updateAnimals(dt, elapsed, focus);
   updateWorldAmbience(dt);
+
   updateCamera(dt);
   updateBuildingOcclusion();
   updateSun();
   UI.updateOverlays();
+
+  envHudTimer += dt;
+  if (envHudTimer > 0.2) {
+    envHudTimer = 0;
+    UI.updateEnvironment(weatherState, getHourString());
+  }
 
   compassTimer += dt;
   if (compassTimer > 0.1) {
@@ -734,20 +999,30 @@ function frame() {
   renderer.render(scene, camera);
 }
 
+updateWeather(0, 0, { x: player.x, y: player.y, z: player.z }, false);
+updateShipVisual(0, 0, { waveAmp: 0.65 });
 updateCamera(0, true);
 updateBuildingOcclusion();
 updateSun();
 updateInteraction();
+UI.updateEnvironment(weatherState, getHourString());
 frame();
 
 // Kleine Diagnose-Schnittstelle (z. B. für Browser-Tests).
 window.__grandTides = {
   player, state, islands, buildings, stations, chests, enemies, npcs, colliders,
+  ship, weather: weatherState,
+  get env() { return lastEnv; },
   get insideBuilding() { return insideBuilding; },
   get camYaw() { return camYaw; },
   setCamYaw(v) { camYaw = v; },
   teleport(x, z) { player.x = x; player.z = z; player.y = groundY(x, z); updateCamera(0, true); updateBuildingOcclusion(); },
-  teleportLocal(island, lx, lz) { this.teleport(island.x + lx, island.z + lz); }
+  teleportLocal(island, lx, lz) { this.teleport(island.x + lx, island.z + lz); },
+  buildShip() { state.gold += SHIP_RECIPE.gold; state.iron += SHIP_RECIPE.iron; state.wood += SHIP_RECIPE.wood; buildShip(); },
+  boardShip() { boardShip(); },
+  landAt(islandId) { const island = islands.find((i) => i.id === islandId); if (island) landAt(island); },
+  setWeather, setTime,
+  getHourString
 };
 
 setTimeout(() => {
