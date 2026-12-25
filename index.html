@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#090a0d">
+  <title>GoliatForge — DNA Battle</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <a class="brand" href="#" data-view="home" aria-label="GoliatForge home">
+        <span class="brand-mark">G<span>✦</span></span>
+        <span class="brand-copy"><b>GOLIAT<span>FORGE</span></b><small>DNA BATTLE</small></span>
+      </a>
+      <div class="side-label">SPIELWELT</div>
+      <nav class="main-nav" aria-label="Hauptnavigation">
+        <button class="nav-item active" data-view="home"><span class="nav-icon">◈</span>Übersicht</button>
+        <button class="nav-item" data-view="battle"><span class="nav-icon">⚔</span>KI-Duell <i class="nav-live"></i></button>
+        <button class="nav-item" data-view="pvp"><span class="nav-icon">◎</span>PvP-Arena</button>
+        <button class="nav-item" data-view="collection"><span class="nav-icon">▤</span>Kartensammlung</button>
+        <button class="nav-item" data-view="deck"><span class="nav-icon">▣</span>Deckwerkstatt</button>
+        <button class="nav-item" data-view="shop"><span class="nav-icon">◇</span>Schwarzer Basar</button>
+      </nav>
+      <div class="side-label side-label-lower">DEIN WEG</div>
+      <nav class="main-nav">
+        <button class="nav-item" data-view="missions"><span class="nav-icon">✧</span>Missionen <b class="nav-count" id="mission-count">3</b></button>
+        <button class="nav-item" data-view="profile"><span class="nav-icon">♙</span>Spielerprofil</button>
+      </nav>
+      <div class="side-bottom">
+        <div class="season-card"><div class="season-icon">𓂀</div><div><small>SAISON 04</small><b>Aufstieg der Dynastie</b></div><span class="season-arrow">↗</span></div>
+        <button class="nav-item settings-link" data-view="settings"><span class="nav-icon">⚙</span>Einstellungen</button>
+        <div class="sidebar-foot"><span class="online-dot"></span>FORGE ONLINE <span>v1.0.4</span></div>
+      </div>
+    </aside>
+
+    <main class="main-area">
+      <header class="topbar">
+        <button class="mobile-menu" id="menu-toggle" aria-label="Menü öffnen">☰</button>
+        <div class="breadcrumb"><span>GOLIATFORGE</span><b>/</b><strong id="page-title">ÜBERSICHT</strong></div>
+        <div class="top-actions">
+          <button class="currency-pill" data-view="shop"><span class="coin">G</span><strong id="gg-balance">1.250</strong><small>GG</small><span class="add-coin">+</span></button>
+          <button class="icon-button notification-button" aria-label="Benachrichtigungen">♧<i></i></button>
+          <button class="profile-chip" data-view="profile"><span class="avatar-mini">GF</span><span class="profile-chip-copy"><b id="top-username">Goliat</b><small>LEVEL <span id="top-level">08</span></small></span><span class="chevron">⌄</span></button>
+        </div>
+      </header>
+      <section id="view-root" class="view-root" aria-live="polite"></section>
+    </main>
+  </div>
+  <div id="modal-root"></div>
+  <div id="toast-root" class="toast-root" aria-live="polite"></div>
+  <script src="app.js"></script>
+</body>
+</html>
