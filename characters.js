@@ -2,6 +2,7 @@ import {
   THREE, scene, mat, uniqueMat, mesh, enemies, npcs, makeLabelSprite
 } from './core.js';
 import { terrainHeightWorld } from './terrain.js';
+import { WEAPONS } from './state.js';
 
 const HERO_SCALE = 0.82;
 
@@ -9,9 +10,19 @@ export function createPirate(tunic = 0x284f63, bandana = 0x9c3030, opts = {}) {
   const root = new THREE.Group();
   const body = new THREE.Group();
   root.add(body);
-  const skin = mat(0xc58a5d, 0.85);
-  const cloth = mat(tunic, 0.9);
-  const dark = mat(0x2e2927, 0.9);
+  const personal = Boolean(opts.personal);
+  const skin = personal
+    ? uniqueMat({ color: opts.skin ?? 0xc58a5d, roughness: 0.85 })
+    : mat(0xc58a5d, 0.85);
+  const cloth = personal
+    ? uniqueMat({ color: opts.tunic ?? tunic, roughness: 0.9 })
+    : mat(tunic, 0.9);
+  const dark = personal
+    ? uniqueMat({ color: opts.hair ?? 0x2e2927, roughness: 0.9 })
+    : mat(0x2e2927, 0.9);
+  const bandMat = personal
+    ? uniqueMat({ color: opts.bandana ?? bandana, roughness: 0.82 })
+    : mat(bandana, 0.82);
   const leather = mat(0x5a3d28, 0.88);
   const goldMat = mat(0xe4b84b, 0.45, 0.35);
   const bladeMat = uniqueMat({ color: 0xcbd7d5, roughness: 0.28, metalness: 0.75 });
@@ -34,12 +45,23 @@ export function createPirate(tunic = 0x284f63, bandana = 0x9c3030, opts = {}) {
     eye.position.set(side * 0.2, 4.14, -0.5);
   }
 
+  // Bandana / Piratenkopftuch around the forehead with two trailing ends.
+  const headband = mesh(new THREE.TorusGeometry(0.57, 0.11, 8, 20), bandMat, body);
+  headband.rotation.x = Math.PI / 2;
+  headband.position.set(0, 4.3, 0);
+  for (const side of [-1, 1]) {
+    const tail = mesh(new THREE.BoxGeometry(0.16, 0.72, 0.08), bandMat, body);
+    tail.position.set(side * 0.22, 3.98, 0.55);
+    tail.rotation.x = 0.35;
+    tail.rotation.z = side * 0.28;
+  }
+
   const brim = mesh(new THREE.CylinderGeometry(0.9, 0.9, 0.13, 18), dark, body);
   brim.position.set(0, 4.58, 0);
   const hat = mesh(new THREE.CylinderGeometry(0.52, 0.64, 0.62, 14), cloth, body);
   hat.position.set(0, 4.91, 0);
-  const bandMat = opts.bandanaBand != null ? mat(opts.bandanaBand, 0.72) : goldMat;
-  const hatband = mesh(new THREE.CylinderGeometry(0.65, 0.65, 0.12, 14), bandMat, body);
+  const hatBandMat = opts.bandanaBand != null ? mat(opts.bandanaBand, 0.72) : goldMat;
+  const hatband = mesh(new THREE.CylinderGeometry(0.65, 0.65, 0.12, 14), hatBandMat, body);
   hatband.position.set(0, 4.79, 0);
 
   if (opts.apron != null) {
@@ -90,15 +112,26 @@ export function createPirate(tunic = 0x284f63, bandana = 0x9c3030, opts = {}) {
   tip.rotation.x = -Math.PI / 2;
   tip.position.z = -2.37;
 
-  root.userData = { body, legs, arms, swordPivot, blade, bladeMat, torso, head, hat, brim };
+  root.userData = {
+    body, legs, arms, swordPivot, blade, tip, bladeMat, torso, head, hat, brim,
+    skinMat: skin, clothMat: cloth, hairMat: dark, bandMat
+  };
   return root;
 }
 
-export function createHero() {
-  const hero = createPirate(0x274f66, 0x9c3030);
+export function createHero(look = {}, weapon = 'saber') {
+  const hero = createPirate(look.tunic ?? 0x274f66, look.bandana ?? 0x9c3030, {
+    personal: true, skin: look.skin, hair: look.hair, bandana: look.bandana
+  });
   hero.scale.setScalar(HERO_SCALE);
   hero.userData.parts = { legs: hero.userData.legs, arms: hero.userData.arms, swordPivot: hero.userData.swordPivot };
-  const { body, bladeMat, blade } = hero.userData;
+  const { body, bladeMat, blade, tip, swordPivot, arms, skinMat, clothMat, hairMat, bandMat } = hero.userData;
+
+  // Second blade for the twin-dagger fighting style.
+  const offhand = swordPivot.clone(true);
+  offhand.position.set(-0.13, -0.98, -0.05);
+  offhand.visible = false;
+  arms[0].add(offhand);
 
   const lightMat = mat(0xa7b2b6, 0.38, 0.55);
   const heavyMat = mat(0x3a4755, 0.34, 0.55);
@@ -144,6 +177,27 @@ export function createHero() {
   sashKnot.position.set(0.78, 1.75, -0.72);
   sash.visible = false;
 
+  let currentTier = 0;
+  let currentWeapon = weapon;
+  function applyBlade() {
+    const def = WEAPONS[currentWeapon] || WEAPONS.saber;
+    const steel = currentTier >= 1;
+    bladeMat.color.setHex(def.blade);
+    bladeMat.emissive.setHex(steel ? 0x3f7f9a : 0x000000);
+    bladeMat.emissiveIntensity = steel ? 0.55 : 0;
+    bladeMat.needsUpdate = true;
+    const s = def.scale * (steel ? 1.14 : 1);
+    const isAxe = currentWeapon === 'axe';
+    const isTwin = currentWeapon === 'twin';
+    offhand.visible = false;
+    tip.visible = !isAxe;
+    blade.scale.set(isAxe ? s * 2.1 : s * (isTwin ? 0.85 : 1), isAxe ? s * 1.45 : s * (isTwin ? 0.85 : 1), isAxe ? s * 1.2 : s);
+    swordPivot.scale.setScalar(s);
+    if (isTwin) {
+      offhand.visible = true;
+    }
+  }
+
   hero.userData.equipment = {
     light, heavy, sash,
     setArmor(tier) {
@@ -151,16 +205,24 @@ export function createHero() {
       heavy.visible = tier >= 2;
     },
     setBlade(tier) {
-      bladeMat.color.setHex(tier >= 1 ? 0xe2f3ff : 0xcbd7d5);
-      bladeMat.emissive.setHex(tier >= 1 ? 0x3f7f9a : 0x000000);
-      bladeMat.emissiveIntensity = tier >= 1 ? 0.55 : 0;
-      bladeMat.needsUpdate = true;
-      blade.scale.set(tier >= 1 ? 1.28 : 1, tier >= 1 ? 1.2 : 1, tier >= 1 ? 1.16 : 1);
+      currentTier = tier;
+      applyBlade();
+    },
+    setWeapon(id) {
+      currentWeapon = id;
+      applyBlade();
+    },
+    setLook(next = {}) {
+      if (next.skin != null) skinMat.color.setHex(next.skin);
+      if (next.tunic != null) clothMat.color.setHex(next.tunic);
+      if (next.bandana != null) bandMat.color.setHex(next.bandana);
+      if (next.hair != null) hairMat.color.setHex(next.hair);
     },
     setFruit(eaten) {
       sash.visible = eaten;
     }
   };
+  applyBlade();
   return hero;
 }
 
@@ -190,6 +252,59 @@ export function createEnemy(x, z, island, index) {
     root: enemyRoot, island, x, z, homeX: x, homeZ: z,
     hp: 3, maxHp: 3, bar: bar.group, barFill: bar.fill, barFillMat: bar.fillMat,
     phase: index * 1.7, dead: false, aggro: false, walkPhase: index, hitFlash: 0, scale: 0.8
+  };
+  enemies.push(enemy);
+  return enemy;
+}
+
+export function createBoss(x, z, island, index, spec) {
+  const root = createPirate(spec.tunic ?? 0x4a2c2c, spec.bandana ?? 0x9c3030);
+  const scale = spec.scale ?? 2.0;
+  root.scale.setScalar(scale);
+  const y = terrainHeightWorld(island, x, z);
+  root.position.set(x, y, z);
+  scene.add(root);
+
+  // Golden crown and glowing aura ring mark the island boss.
+  const crownMat = uniqueMat({ color: 0xf1c44e, roughness: 0.35, metalness: 0.55, emissive: 0x7a4a08, emissiveIntensity: 0.55 });
+  const crown = new THREE.Group();
+  crown.position.set(0, 5.36, 0);
+  root.add(crown);
+  const band = mesh(new THREE.CylinderGeometry(0.46, 0.5, 0.22, 12), crownMat, crown);
+  for (let i = 0; i < 5; i++) {
+    const a = i / 5 * Math.PI * 2;
+    const spike = mesh(new THREE.ConeGeometry(0.13, 0.42, 4), crownMat, crown);
+    spike.position.set(Math.cos(a) * 0.36, 0.28, Math.sin(a) * 0.36);
+  }
+  void band;
+
+  const auraMat = uniqueMat({
+    color: 0xffd35a, roughness: 0.4, emissive: 0xff7a1e, emissiveIntensity: 1.3,
+    transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide
+  });
+  const aura = mesh(new THREE.RingGeometry(1.0, 1.5, 32), auraMat, root, false, false);
+  aura.rotation.x = -Math.PI / 2;
+  aura.position.y = 0.08;
+  aura.visible = false;
+
+  let label = null;
+  if (spec.name) {
+    label = makeLabelSprite(`☠️ ${spec.name}`, '#ff9c7a');
+    label.position.set(0, 6.55, 0);
+    label.scale.set(7.2 / scale, 1.44 / scale, 1);
+    root.add(label);
+  }
+
+  const bar = addHealthBar();
+  const enemy = {
+    root, island, x, z, homeX: x, homeZ: z,
+    hp: spec.hp, maxHp: spec.hp, bar: bar.group, barFill: bar.fill, barFillMat: bar.fillMat,
+    phase: index * 1.7, dead: false, aggro: false, walkPhase: index, hitFlash: 0, scale,
+    isBoss: true, bossId: spec.id, title: spec.title || '', name: spec.name,
+    damage: spec.damage, value: index, aggroRange: spec.aggroRange ?? 16,
+    attackRange: spec.attackRange ?? 4.0, interval: spec.interval ?? 1.35,
+    moveSpeed: spec.speed ?? 3.5, barHeight: 12.2, aura, auraMat,
+    slamCd: 4.5, slam: 0
   };
   enemies.push(enemy);
   return enemy;

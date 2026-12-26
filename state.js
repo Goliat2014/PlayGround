@@ -1,4 +1,4 @@
-export const TREASURE_GOAL = 7;
+export const TREASURE_GOAL = 9;
 export const WORLD_KM = 60;
 
 export const state = {
@@ -17,9 +17,60 @@ export const state = {
   hasFruit: false,
   hasShip: false,
   shipName: 'MS Freiheit',
+  shipTier: 0,
+  shipHp: 100,
+  shipMaxHp: 100,
   visited: {},
-  won: false
+  won: false,
+  // --- Anime-RPG extension ---
+  name: 'Käpt\'n Sturm',
+  appearance: { skin: 0xc58a5d, tunic: 0x274f66, bandana: 0x9c3030, hair: 0x2e2927 },
+  weapon: 'saber',
+  fightingStyle: 'swordsman',
+  crew: [],
+  devilFruit: null,
+  fruitsFound: {},
+  bosses: {},
+  questsDone: []
 };
+
+export const WEAPONS = {
+  saber: { name: 'Säbel', icon: '⚔️', dmg: 0, reach: 0, cooldown: 1, blade: 0xcbd7d5, scale: 1 },
+  katana: { name: 'Katana', icon: '🗡️', dmg: 1, reach: 0.7, cooldown: 1, blade: 0xe6f5ff, scale: 1.12 },
+  axe: { name: 'Kriegsaxt', icon: '🪓', dmg: 2, reach: 0.25, cooldown: 1.15, blade: 0xb9c0c2, scale: 1.05 },
+  twin: { name: 'Doppelklingen', icon: '⚔️', dmg: 0, reach: 0.35, cooldown: 0.8, blade: 0xf1d98b, scale: 0.95 }
+};
+
+export const FIGHTING_STYLES = {
+  swordsman: { name: 'Schwertkünstler', icon: '⚔️', desc: '+1 Schaden und +0.6 m Reichweite mit der Waffe.' },
+  brawler: { name: 'Faustkämpfer', icon: '👊', desc: '25 % schnellerer Angriff und Flächenschlag mit Rückstoß.' },
+  marksman: { name: 'Scharfschütze', icon: '🔫', desc: 'Dein Angriff trifft zusätzlich Gegner aus der Ferne.' }
+};
+
+export const SHIP_UPGRADES = [
+  { tier: 1, name: 'Verstärkter Rumpf', icon: '🛠️', gold: 140, wood: 8, iron: 3, speed: 1.15, cannon: 1,
+    desc: '+15 % Segeltempo und stärkere Breitseiten.' },
+  { tier: 2, name: 'Sturmsegel', icon: '⛵', gold: 260, wood: 14, iron: 6, speed: 1.3, cannon: 2,
+    desc: '+30 % Segeltempo, +1 Kanonenschaden, goldene Segel.' },
+  { tier: 3, name: 'Königskaravelle', icon: '👑', gold: 450, wood: 20, iron: 10, speed: 1.45, cannon: 3,
+    desc: '+45 % Segeltempo, +2 Kanonenschaden, königliche Takelage.' }
+];
+
+export const BOUNTY_RANKS = [
+  { min: 0, name: 'Unbekannter Pirat' },
+  { min: 120, name: 'Kleiner Fisch' },
+  { min: 300, name: 'Gefürchteter Kapitän' },
+  { min: 600, name: 'Supernova' },
+  { min: 1000, name: 'Samurai der Meere' },
+  { min: 1600, name: 'Kaiser der Meere' },
+  { min: 2400, name: 'König der Piraten' }
+];
+
+export function bountyRank(value = state.bounty) {
+  let rank = BOUNTY_RANKS[0];
+  for (const r of BOUNTY_RANKS) if (value >= r.min) rank = r;
+  return rank;
+}
 
 export const ARMORS = [
   { name: 'Keine Rüstung', label: 'Keine', points: 0, reduction: 0 },
@@ -49,8 +100,8 @@ export const SHOP_ITEMS = [
     desc: 'Du reist 15 % schneller über Land und durch die See.'
   },
   {
-    id: 'frucht', icon: '🍈', name: 'Gummifrucht', price: 180, once: 'hasFruit',
-    desc: 'Eine Teufelsfrucht: +25 max. LP und +1 Schaden bei jedem Hieb.'
+    id: 'frucht', icon: '🍈', name: 'Kraftfrucht', price: 180, once: 'hasFruit',
+    desc: 'Saftige Riesenbeere: +25 max. LP und +1 Schaden bei jedem Hieb.'
   }
 ];
 
@@ -116,11 +167,23 @@ export function fmtDist(units) {
 }
 
 export function weaponName() {
-  return state.bladeTier >= 1 ? 'Stahlklinge' : 'Eisensäbel';
+  return (WEAPONS[state.weapon] || WEAPONS.saber).name + (state.bladeTier >= 1 ? ' (Stahl)' : '');
 }
 
 export function swordDamage() {
-  return 1 + (state.bladeTier >= 1 ? 1 : 0) + (state.hasFruit ? 1 : 0);
+  const w = WEAPONS[state.weapon] || WEAPONS.saber;
+  const styleBonus = state.fightingStyle === 'swordsman' ? 1 : 0;
+  return 1 + w.dmg + (state.bladeTier >= 1 ? 1 : 0) + (state.hasFruit ? 1 : 0) + styleBonus;
+}
+
+export function attackReach() {
+  const w = WEAPONS[state.weapon] || WEAPONS.saber;
+  return 3.6 + w.reach + (state.fightingStyle === 'swordsman' ? 0.6 : 0);
+}
+
+export function attackCooldown() {
+  const w = WEAPONS[state.weapon] || WEAPONS.saber;
+  return 0.5 * w.cooldown * (state.fightingStyle === 'brawler' ? 0.75 : 1);
 }
 
 export function damageReduction() {

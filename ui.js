@@ -1,4 +1,7 @@
-import { state, SHOP_ITEMS, RECIPES, DRINKS, ARMORS, TREASURE_GOAL, SHIP_RECIPE, weaponName, fmt } from './state.js';
+import {
+  state, SHOP_ITEMS, RECIPES, DRINKS, ARMORS, TREASURE_GOAL, SHIP_RECIPE,
+  SHIP_UPGRADES, WEAPONS, FIGHTING_STYLES, weaponName, fmt, bountyRank
+} from './state.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -8,18 +11,22 @@ const el = {
   discover: $('discover'), discoverbar: $('discoverbar'),
   weaponValue: $('weapon-value'), armorValue: $('armor-value'),
   islandCount: $('island-count'), bountyValue: $('bounty-value'),
+  crewValue: $('crew-value'), fruitValue: $('fruit-value'),
   compassRow: $('compass-row'), compassArrow: $('compass-arrow'), compassText: $('compass-text'),
   interact: $('interact'), toast: $('toast'),
   joystick: $('joystick'), joyKnob: $('joy-knob'),
-  bagBtn: $('bag-btn'), attackBtn: $('attack-btn'),
+  bagBtn: $('bag-btn'), attackBtn: $('attack-btn'), skillBtn: $('skill-btn'),
+  skillIcon: $('skill-icon'), skillCd: $('skill-cd'),
   bagMenu: $('bag-menu'), closeBag: $('close-bag'),
-  bagWeapon: $('bag-weapon'), bagArmor: $('bag-armor'), bagGold: $('bag-gold'),
+  bagName: $('bag-name'), bagWeapon: $('bag-weapon'), bagArmor: $('bag-armor'), bagGold: $('bag-gold'),
   bagTreasures: $('bag-treasures'), bagIron: $('bag-iron'), bagWood: $('bag-wood'),
   bagShip: $('bag-ship'), bagFruit: $('bag-fruit'),
   bagMap: $('bag-map'), bagBounty: $('bag-bounty'), bagNote: $('bag-note'),
+  bagRank: $('bag-rank'), bagCrew: $('bag-crew'), bagBosses: $('bag-bosses'), bagQuests: $('bag-quests'),
   shipValue: $('ship-value'), weatherIcon: $('weather-icon'), weatherLabel: $('weather-label'),
   weatherTime: $('weather-time'), shipcard: $('shipcard'), shipcardTitle: $('shipcard-title'),
-  helpText: $('help-text'),
+  hullRow: $('hull-row'), hullbar: $('hullbar'), hullValue: $('hull-value'),
+  helpText: $('help-text'), crewHud: $('crew-hud'),
   serviceMenu: $('service-menu'), serviceKicker: $('service-kicker'),
   serviceIcon: $('service-icon'), serviceTitle: $('service-title'),
   serviceSubtitle: $('service-subtitle'), serviceGold: $('service-gold'),
@@ -28,6 +35,9 @@ const el = {
   serviceNote: $('service-note'), serviceClose: $('service-close'),
   gameMenu: $('game-menu'), menuTitle: $('menu-title'), menuText: $('menu-text'),
   resume: $('resume'), restart: $('restart'),
+  creatorMenu: $('creator-menu'), creatorName: $('creator-name'),
+  creatorWeapons: $('creator-weapons'), creatorStyles: $('creator-styles'),
+  creatorSummary: $('creator-summary'), creatorConfirm: $('creator-confirm'),
   hurtOverlay: $('hurt-overlay'), drunkOverlay: $('drunk-overlay')
 };
 
@@ -35,7 +45,140 @@ export const joy = { x: 0, y: 0, active: false };
 let handlers = {};
 let toastTimer = 0;
 let currentStation = null;
+let fruitInfo = null;
+let activeQuestInfo = null;
+let lastQuestKey = '';
+let creatorDraft = null;
 
+// ------------------------------------------------------------- creator helpers
+function readCreatorDraft() {
+  const app = state.appearance || {};
+  return {
+    name: state.name || "Käpt'n Sturm",
+    appearance: {
+      skin: app.skin ?? 0xc58a5d,
+      tunic: app.tunic ?? 0x274f66,
+      bandana: app.bandana ?? 0x9c3030,
+      hair: app.hair ?? 0x2e2927
+    },
+    weapon: WEAPONS[state.weapon] ? state.weapon : 'saber',
+    fightingStyle: FIGHTING_STYLES[state.fightingStyle] ? state.fightingStyle : 'swordsman'
+  };
+}
+
+function sanitizeCreatorDraft(draft) {
+  const cleanName = (draft?.name || '').trim().slice(0, 18) || "Käpt'n Sturm";
+  const app = draft?.appearance || {};
+  return {
+    name: cleanName,
+    appearance: {
+      skin: Number.isFinite(app.skin) ? app.skin : 0xc58a5d,
+      tunic: Number.isFinite(app.tunic) ? app.tunic : 0x274f66,
+      bandana: Number.isFinite(app.bandana) ? app.bandana : 0x9c3030,
+      hair: Number.isFinite(app.hair) ? app.hair : 0x2e2927
+    },
+    weapon: WEAPONS[draft?.weapon] ? draft.weapon : 'saber',
+    fightingStyle: FIGHTING_STYLES[draft?.fightingStyle] ? draft.fightingStyle : 'swordsman'
+  };
+}
+
+function renderCreatorChoices() {
+  if (!creatorDraft) return;
+  el.creatorWeapons.innerHTML = Object.entries(WEAPONS).map(([id, w]) => {
+    const bits = [];
+    if (w.dmg) bits.push(`+${w.dmg} Schaden`);
+    if (w.reach) bits.push(`+${w.reach} m Reichweite`);
+    if (w.cooldown < 1) bits.push('schnelle Hiebe');
+    else if (w.cooldown > 1) bits.push('schwere Hiebe');
+    if (!bits.length) bits.push('ausgewogen');
+    return `<button type="button" class="choice${creatorDraft.weapon === id ? ' selected' : ''}" data-weapon="${id}">
+      <i>${w.icon}</i><b>${w.name}</b><small>${bits.join(' · ')}</small>
+    </button>`;
+  }).join('');
+  el.creatorStyles.innerHTML = Object.entries(FIGHTING_STYLES).map(([id, st]) => (
+    `<button type="button" class="choice${creatorDraft.fightingStyle === id ? ' selected' : ''}" data-style="${id}">
+      <i>${st.icon}</i><b>${st.name}</b><small>${st.desc}</small>
+    </button>`
+  )).join('');
+  document.querySelectorAll('#creator-menu [data-group]').forEach((btn) => {
+    const group = btn.dataset.group;
+    const color = Number(btn.dataset.color);
+    btn.classList.toggle('selected', creatorDraft.appearance[group] === color);
+  });
+  const w = WEAPONS[creatorDraft.weapon];
+  const st = FIGHTING_STYLES[creatorDraft.fightingStyle];
+  el.creatorSummary.textContent = `${creatorDraft.name || "Käpt'n Sturm"} · ${w.icon} ${w.name} · ${st.icon} ${st.name} — ${st.desc}`;
+}
+
+function emitCreatorPreview() {
+  if (!creatorDraft) return;
+  handlers.onCreatorPreview?.(sanitizeCreatorDraft(creatorDraft));
+}
+
+function bindCreator() {
+  if (!el.creatorMenu) return;
+  el.creatorMenu.addEventListener('click', (e) => {
+    const swatch = e.target.closest('button[data-group]');
+    if (swatch && creatorDraft) {
+      const group = swatch.dataset.group;
+      creatorDraft.appearance[group] = Number(swatch.dataset.color);
+      renderCreatorChoices();
+      emitCreatorPreview();
+      return;
+    }
+    const weapon = e.target.closest('button[data-weapon]');
+    if (weapon && creatorDraft) {
+      creatorDraft.weapon = weapon.dataset.weapon;
+      renderCreatorChoices();
+      emitCreatorPreview();
+      return;
+    }
+    const style = e.target.closest('button[data-style]');
+    if (style && creatorDraft) {
+      creatorDraft.fightingStyle = style.dataset.style;
+      renderCreatorChoices();
+      emitCreatorPreview();
+    }
+  });
+  el.creatorName?.addEventListener('input', () => {
+    if (!creatorDraft) return;
+    creatorDraft.name = el.creatorName.value;
+    renderCreatorChoices();
+    emitCreatorPreview();
+  });
+  el.creatorName?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      el.creatorConfirm?.click();
+    }
+  });
+  el.creatorConfirm?.addEventListener('click', () => {
+    if (!creatorDraft) creatorDraft = readCreatorDraft();
+    if (el.creatorName) creatorDraft.name = el.creatorName.value;
+    const clean = sanitizeCreatorDraft(creatorDraft);
+    handlers.onCreatorConfirm?.(clean);
+    closeCreator();
+  });
+}
+
+export function creatorVisible() { return Boolean(el.creatorMenu?.classList.contains('show')); }
+
+export function openCreator() {
+  creatorDraft = readCreatorDraft();
+  if (el.creatorName) el.creatorName.value = creatorDraft.name;
+  renderCreatorChoices();
+  el.creatorMenu?.classList.add('show');
+  emitCreatorPreview();
+  handlers.onModalChange?.();
+}
+
+export function closeCreator() {
+  el.creatorMenu?.classList.remove('show');
+  handlers.onModalChange?.();
+  updateHud();
+}
+
+// ------------------------------------------------------------------- main init
 export function initUI(h) {
   handlers = h;
 
@@ -53,17 +196,20 @@ export function initUI(h) {
     else if (action === 'craft') handlers.onCraft?.(id);
     else if (action === 'drink') handlers.onDrink?.(id);
     else if (action === 'ship') handlers.onShip?.(id);
+    else if (action === 'upgrade') handlers.onUpgradeShip?.(id);
     renderService();
   });
 
   el.interact.addEventListener('click', () => handlers.onInteract?.());
   el.attackBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); handlers.onAttack?.(); });
   el.attackBtn.addEventListener('click', () => handlers.onAttack?.());
+  el.skillBtn?.addEventListener('click', () => handlers.onSkill?.());
 
   el.resume.addEventListener('click', () => handlers.onResume?.());
   el.restart.addEventListener('click', () => handlers.onRestart?.());
   el.gameMenu.addEventListener('click', (e) => { if (e.target === el.gameMenu) handlers.onResume?.(); });
 
+  bindCreator();
   initJoystick();
 }
 
@@ -140,6 +286,35 @@ export function setInteract(prompt) {
   el.interact.classList.add('show');
 }
 
+// ------------------------------------------------------------------- HUD state
+export function setQuestInfo(info) {
+  const key = info ? `${info.title}|${info.text}|${info.done ? 1 : 0}` : '';
+  if (key === lastQuestKey) return;
+  lastQuestKey = key;
+  activeQuestInfo = info || null;
+  updateQuestText();
+}
+
+function updateQuestText() {
+  if (state.won) {
+    el.questTitle.textContent = 'König der Piraten';
+    el.quest.textContent = `Alle ${TREASURE_GOAL} Schätze sind geborgen! Die Meere gehören dir.`;
+    return;
+  }
+  if (activeQuestInfo) {
+    el.questTitle.textContent = `${activeQuestInfo.done ? '✅' : '📜'} ${activeQuestInfo.title}`;
+    el.quest.textContent = activeQuestInfo.text;
+    return;
+  }
+  if (state.hasShip) {
+    el.questTitle.textContent = 'Kurs auf die neun Inseln';
+    el.quest.textContent = `Die ${state.shipName} liegt am Steg. Bereise die 60-km-Welt, stelle die Bosse und finde alle Schätze · ${state.found}/${TREASURE_GOAL}`;
+  } else {
+    el.questTitle.textContent = 'Die Schätze der neun Inseln';
+    el.quest.textContent = `Baue in der Werft ein Schiff, bereise die 60-km-Welt und finde alle Schätze · ${state.found}/${TREASURE_GOAL}`;
+  }
+}
+
 export function updateHud() {
   const hp = Math.max(0, Math.ceil(state.hp));
   el.hpValue.textContent = `${hp} / ${state.maxHp} LP`;
@@ -150,22 +325,62 @@ export function updateHud() {
   el.islandCount.textContent = `${state.found} / ${TREASURE_GOAL}`;
   el.bountyValue.textContent = fmt(state.bounty);
   el.shipValue.textContent = state.hasShip ? state.shipName : 'Nicht gebaut';
+  const crewCount = state.crew?.length || 0;
+  if (el.crewValue) el.crewValue.textContent = `${crewCount} / 6`;
+  if (el.fruitValue) {
+    if (fruitInfo?.fruit) el.fruitValue.textContent = `${fruitInfo.fruit.icon} ${fruitInfo.fruit.name}${fruitInfo.weak ? ' · 🌊' : ''}`;
+    else el.fruitValue.textContent = 'Keine';
+  }
   const pct = Math.round(state.found / TREASURE_GOAL * 100);
   el.discover.textContent = `${pct}%`;
   el.discoverbar.style.width = `${pct}%`;
 
-  if (state.won) {
-    el.questTitle.textContent = 'König der Piraten';
-    el.quest.textContent = `Alle ${TREASURE_GOAL} Schätze sind geborgen! Die Meere gehören dir.`;
-  } else if (state.hasShip) {
-    el.questTitle.textContent = 'Kurs auf die sieben Inseln';
-    el.quest.textContent = `Die ${state.shipName} liegt am Steg. Bereise die 60-km-Welt und finde alle Schätze · ${state.found}/${TREASURE_GOAL}`;
-  } else {
-    el.questTitle.textContent = 'Die Schätze der sieben Inseln';
-    el.quest.textContent = `Baue in der Werft ein Schiff, bereise die 60-km-Welt und finde alle Schätze · ${state.found}/${TREASURE_GOAL}`;
-  }
+  updateQuestText();
   el.compassRow.classList.toggle('show', state.hasMap || state.hasCompass);
   updateBag();
+  updateShipHud(state.shipHp, state.shipMaxHp);
+}
+
+export function updateShipHud(hp = state.shipHp, max = state.shipMaxHp) {
+  if (!el.hullbar) return;
+  const safeMax = Math.max(1, max || 100);
+  const pct = Math.max(0, Math.min(100, (hp / safeMax) * 100));
+  el.hullbar.style.width = `${pct}%`;
+  el.hullbar.style.background = pct < 30
+    ? 'linear-gradient(90deg, #ff4d4d, #ff8a4d)'
+    : 'linear-gradient(90deg, #e0a94a, #f1d37a)';
+  el.hullValue.textContent = `${Math.ceil(Math.max(0, hp))}`;
+  el.hullRow?.classList.toggle('show', Boolean(state.hasShip));
+}
+
+export function updateCrewHud(list = []) {
+  if (!el.crewHud) return;
+  const active = (list || []).filter((c) => c.recruited);
+  el.crewHud.innerHTML = active.map((c) => (
+    `<span class="crew-chip" title="${c.desc || ''}">${c.icon} <b>${c.name}</b><small>${c.role}</small></span>`
+  )).join('');
+}
+
+export function updateFruitHud(info) {
+  fruitInfo = info && info.fruit ? info : null;
+  if (el.skillBtn) {
+    const has = Boolean(fruitInfo?.fruit);
+    el.skillBtn.classList.toggle('hidden', !has);
+    if (has) {
+      const { fruit, ready, cooldown, weak } = fruitInfo;
+      if (el.skillIcon) el.skillIcon.textContent = fruit.icon;
+      el.skillBtn.title = `${fruit.skill.name} (Q): ${fruit.skill.desc}`;
+      el.skillBtn.classList.toggle('ready', Boolean(ready));
+      el.skillBtn.classList.toggle('weak', Boolean(weak));
+      el.skillBtn.classList.toggle('cooling', cooldown > 0);
+      el.skillCd.textContent = weak ? '🌊' : cooldown > 0 ? `${Math.ceil(cooldown)}s` : 'Q';
+    }
+  }
+  if (el.fruitValue) {
+    el.fruitValue.textContent = fruitInfo?.fruit
+      ? `${fruitInfo.fruit.icon} ${fruitInfo.fruit.name}${fruitInfo.weak ? ' · 🌊' : ''}`
+      : 'Keine';
+  }
 }
 
 export function updateEnvironment(weather, hour) {
@@ -187,10 +402,10 @@ export function setSailing(on) {
   sailingUi = on;
   if (!el.shipcard) return;
   el.shipcard.classList.toggle('sailing', on);
-  el.shipcardTitle.textContent = on ? '⛵ MS Freiheit · Auf See' : '🏴‍☠️ Freier Seefahrer';
+  el.shipcardTitle.textContent = on ? `⛵ ${state.shipName} · Auf See` : '🏴‍☠️ Freier Seefahrer';
   el.helpText.innerHTML = on
-    ? 'W / S oder Joystick: Fahrt &amp; Bremsen<br>A / D: Ruder · Ziehen: Kamera<br>E: Anlegen, sobald Land in Sicht ist'
-    : 'Joystick / WASD: bewegen · ⚔ angreifen<br>Türen, Händler &amp; Schiffe: E / Aktion<br>60 km Open World · 7 Inseln · 7 Schätze';
+    ? 'W / S oder Joystick: Fahrt &amp; Bremsen<br>A / D: Ruder · ⚔ / Leertaste: Breitseite<br>E: Anlegen, sobald Land in Sicht ist'
+    : 'Joystick / WASD: bewegen · ⚔ angreifen · Q: Teufelsfrucht<br>Türen, Händler &amp; Schiffe: E / Aktion<br>60 km Open World · 9 Inseln · 9 Schätze';
 }
 
 export function updateCompass(angleRad, text) {
@@ -210,6 +425,7 @@ export function flashHurt() {
 }
 
 export function updateBag() {
+  if (el.bagName) el.bagName.textContent = state.name || "Käpt'n Sturm";
   el.bagWeapon.textContent = weaponName();
   el.bagArmor.textContent = ARMORS[state.armorTier]?.name ?? 'Keine';
   el.bagGold.textContent = fmt(state.gold);
@@ -217,12 +433,23 @@ export function updateBag() {
   el.bagIron.textContent = `${state.iron}`;
   if (el.bagWood) el.bagWood.textContent = `${state.wood}`;
   if (el.bagShip) el.bagShip.textContent = state.hasShip ? `${state.shipName} · seetüchtig` : 'Nicht gebaut';
-  el.bagFruit.textContent = state.hasFruit ? 'Gegessen (+25 LP, +1 Schaden)' : 'Nicht gegessen';
+  if (el.bagFruit) {
+    el.bagFruit.textContent = fruitInfo?.fruit
+      ? `${fruitInfo.fruit.icon} ${fruitInfo.fruit.name}${fruitInfo.weak ? ' · 🌊 geschwächt' : ''}`
+      : (state.hasFruit ? 'Kraftfrucht gegessen' : 'Keine');
+  }
   el.bagMap.textContent = state.hasMap ? 'Gekauft' : (state.hasCompass ? 'Kompass an Bord' : 'Nicht gekauft');
   el.bagBounty.textContent = fmt(state.bounty);
-  el.bagNote.textContent = state.hasFruit
-    ? 'Die Teufelsfrucht wirkt: Du bist stärker und zäher als jeder gewöhnliche Pirat.'
-    : 'Tipp: Im Kontor gibt es Bauholz und Ausrüstung, in der Schmiede Rüstungen, in der Werft die MS Freiheit und in der Taverne stärkende Getränke.';
+  if (el.bagRank) el.bagRank.textContent = bountyRank().name;
+  if (el.bagCrew) el.bagCrew.textContent = `${state.crew?.length || 0} / 6`;
+  const bossCount = Object.values(state.bosses || {}).filter(Boolean).length;
+  if (el.bagBosses) el.bagBosses.textContent = `${bossCount} / 9`;
+  if (el.bagQuests) el.bagQuests.textContent = `${state.questsDone?.length || 0} / 9`;
+  el.bagNote.textContent = fruitInfo?.fruit
+    ? `${fruitInfo.fruit.icon} ${fruitInfo.fruit.name}: ${fruitInfo.fruit.skill.desc} Drücke Q für die aktive Fähigkeit – aber meide Seewasser, dort bist du geschwächt.`
+    : (state.hasFruit
+      ? 'Die Kraftfrucht wirkt: Du bist stärker und zäher als jeder gewöhnliche Pirat.'
+      : 'Tipp: Im Kontor gibt es Bauholz und Ausrüstung, in der Schmiede Rüstungen, in der Werft die MS Freiheit, in der Taverne stärkende Getränke – und auf den Inseln warten Teufelsfrüchte und Crewmitglieder.');
 }
 
 export function bagVisible() { return el.bagMenu.classList.contains('show'); }
@@ -310,19 +537,47 @@ export function renderService() {
     }).join('');
   } else if (station.kind === 'shipyard') {
     const r = SHIP_RECIPE;
-    const owned = state.hasShip;
-    const missingGold = state.gold < r.gold;
-    const missingIron = state.iron < r.iron;
-    const missingWood = state.wood < r.wood;
-    const disabled = owned || missingGold || missingIron || missingWood;
-    const label = owned ? 'GEBAUT' : missingWood ? 'ZU WENIG HOLZ' : missingIron ? 'ZU WENIG ERZ' : missingGold ? 'ZU WENIG GOLD' : 'SCHIFF BAUEN';
-    const cost = owned
-      ? '<span class="short">Liegt am Hafensteg</span>'
-      : `🪙 ${r.gold} · ⛏️ ${r.iron} Erz · 🪵 ${r.wood} Holz`;
-    el.serviceList.innerHTML = itemCard({
-      icon: r.icon, name: r.name, desc: r.desc, owned, cost, disabled,
-      label, action: 'ship', id: r.id
-    }) + `<div class="ship-build-note">${r.note}</div>`;
+    const ownedShip = state.hasShip;
+    let html = '';
+    if (!ownedShip) {
+      const missingGold = state.gold < r.gold;
+      const missingIron = state.iron < r.iron;
+      const missingWood = state.wood < r.wood;
+      const disabled = missingGold || missingIron || missingWood;
+      const label = missingWood ? 'ZU WENIG HOLZ' : missingIron ? 'ZU WENIG ERZ' : missingGold ? 'ZU WENIG GOLD' : 'SCHIFF BAUEN';
+      const cost = `🪙 ${r.gold} · ⛏️ ${r.iron} Erz · 🪵 ${r.wood} Holz`;
+      html += itemCard({
+        icon: r.icon, name: r.name, desc: r.desc, owned: false, cost, disabled,
+        label, action: 'ship', id: r.id
+      });
+    }
+    for (const up of SHIP_UPGRADES) {
+      const ownedUp = state.shipTier >= up.tier;
+      const prevOk = state.shipTier >= up.tier - 1;
+      const needsShip = !state.hasShip;
+      const missingGold = state.gold < up.gold;
+      const missingIron = state.iron < up.iron;
+      const missingWood = state.wood < up.wood;
+      const disabled = ownedUp || needsShip || !prevOk || missingGold || missingIron || missingWood;
+      const label = ownedUp ? 'INSTALLIERT'
+        : needsShip ? 'SCHIFF ZUERST'
+        : !prevOk ? 'VORSTUFE FEHLT'
+        : missingWood ? 'ZU WENIG HOLZ'
+        : missingIron ? 'ZU WENIG ERZ'
+        : missingGold ? 'ZU WENIG GOLD'
+        : 'EINBAUEN';
+      const cost = ownedUp
+        ? '<span class="short">Bereits verbaut</span>'
+        : `🪙 ${up.gold} · ⛏️ ${up.iron} Erz · 🪵 ${up.wood} Holz`;
+      html += itemCard({
+        icon: up.icon, name: `Stufe ${up.tier} · ${up.name}`, desc: up.desc, owned: ownedUp,
+        cost, disabled, label, action: 'upgrade', id: String(up.tier)
+      });
+    }
+    html += `<div class="ship-build-note">${ownedShip
+      ? `Deine ${state.shipName} liegt am Hafensteg. Stufe ${state.shipTier}/3 · Rumpf ${Math.ceil(state.shipHp)}/${state.shipMaxHp}. Upgrades verbessern Tempo, Breitseiten und Robustheit.`
+      : r.note}</div>`;
+    el.serviceList.innerHTML = html;
   }
 }
 
@@ -343,5 +598,5 @@ export function closeMenu() {
 }
 
 export function anyModalOpen() {
-  return bagVisible() || serviceVisible() || menuVisible();
+  return creatorVisible() || bagVisible() || serviceVisible() || menuVisible();
 }

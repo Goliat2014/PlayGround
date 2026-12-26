@@ -10,7 +10,7 @@ const darkWood = mat(0x482a19, 0.9);
 export function addChest(island, lx, lz, title = island.name) {
   const chest = new THREE.Group();
   const baseY = terrainHeightLocal(island, lx, lz);
-  chest.position.set(island.x + lx, baseY + 0.02, island.z + lz);
+  chest.position.set(island.x + lx, (island.isSky ? island.y : 0) + baseY + 0.02, island.z + lz);
   scene.add(chest);
 
   const wood = mat(0x6a3d22, 0.88);
