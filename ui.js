@@ -1,6 +1,7 @@
 import {
   state, SHOP_ITEMS, RECIPES, DRINKS, ARMORS, TREASURE_GOAL, SHIP_RECIPE,
-  SHIP_UPGRADES, WEAPONS, FIGHTING_STYLES, weaponName, fmt, bountyRank
+  SHIP_UPGRADES, WEAPONS, FIGHTING_STYLES, weaponName, fmt, bountyRank,
+  SELL_ITEMS, BORD_ITEMS, BUILDABLES, BUILD_LIMIT
 } from './state.js';
 
 const $ = (id) => document.getElementById(id);
@@ -23,6 +24,7 @@ const el = {
   bagShip: $('bag-ship'), bagFruit: $('bag-fruit'),
   bagMap: $('bag-map'), bagBounty: $('bag-bounty'), bagNote: $('bag-note'),
   bagRank: $('bag-rank'), bagCrew: $('bag-crew'), bagBosses: $('bag-bosses'), bagQuests: $('bag-quests'),
+  bagBuilds: $('bag-builds'), bagBestwave: $('bag-bestwave'),
   shipValue: $('ship-value'), weatherIcon: $('weather-icon'), weatherLabel: $('weather-label'),
   weatherTime: $('weather-time'), shipcard: $('shipcard'), shipcardTitle: $('shipcard-title'),
   hullRow: $('hull-row'), hullbar: $('hullbar'), hullValue: $('hull-value'),
@@ -38,7 +40,16 @@ const el = {
   creatorMenu: $('creator-menu'), creatorName: $('creator-name'),
   creatorWeapons: $('creator-weapons'), creatorStyles: $('creator-styles'),
   creatorSummary: $('creator-summary'), creatorConfirm: $('creator-confirm'),
-  hurtOverlay: $('hurt-overlay'), drunkOverlay: $('drunk-overlay')
+  hurtOverlay: $('hurt-overlay'), drunkOverlay: $('drunk-overlay'),
+  survivalHud: $('survival-hud'), survivalWave: $('survival-wave'),
+  survivalTimer: $('survival-timer'), survivalScore: $('survival-score'),
+  survivalHunger: $('survival-hunger'), survivalHungerVal: $('survival-hunger-val'),
+  survivalThirst: $('survival-thirst'), survivalThirstVal: $('survival-thirst-val'),
+  survivalEnemies: $('survival-enemies'), survivalBest: $('survival-best'),
+  buildBtn: $('build-btn'), survivalBtn: $('survival-btn'), survivalToggle: $('survival-toggle'),
+  buildMenu: $('build-menu'), buildTabs: $('build-tabs'), buildList: $('build-list'),
+  buildGold: $('build-gold'), buildWood: $('build-wood'), buildIron: $('build-iron'),
+  buildCount: $('build-count'), buildClose: $('build-close'), buildNote: $('build-note')
 };
 
 export const joy = { x: 0, y: 0, active: false };
@@ -49,6 +60,7 @@ let fruitInfo = null;
 let activeQuestInfo = null;
 let lastQuestKey = '';
 let creatorDraft = null;
+let buildTab = 'build';
 
 // ------------------------------------------------------------- creator helpers
 function readCreatorDraft() {
@@ -193,11 +205,36 @@ export function initUI(h) {
     if (!btn || btn.disabled) return;
     const { action, id } = btn.dataset;
     if (action === 'buy') handlers.onBuy?.(id);
+    else if (action === 'sell') handlers.onSell?.(id);
     else if (action === 'craft') handlers.onCraft?.(id);
     else if (action === 'drink') handlers.onDrink?.(id);
     else if (action === 'ship') handlers.onShip?.(id);
     else if (action === 'upgrade') handlers.onUpgradeShip?.(id);
     renderService();
+  });
+
+  el.buildBtn?.addEventListener('click', () => openBuild('build'));
+  el.survivalBtn?.addEventListener('click', () => handlers.onSurvivalToggle?.());
+  el.survivalToggle?.addEventListener('click', () => handlers.onSurvivalToggle?.());
+  el.buildClose?.addEventListener('click', closeBuild);
+  el.buildMenu?.addEventListener('click', (e) => { if (e.target === el.buildMenu) closeBuild(); });
+  el.buildTabs?.addEventListener('click', (e) => {
+    const tab = e.target.closest('button[data-tab]');
+    if (!tab) return;
+    buildTab = tab.dataset.tab;
+    renderBuild();
+  });
+  el.buildList?.addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-action]');
+    if (!btn || btn.disabled) return;
+    const { action, id } = btn.dataset;
+    if (action === 'build') {
+      handlers.onBuild?.(id);
+    } else if (action === 'bordbuy') {
+      handlers.onBordBuy?.(id);
+    }
+    renderBuild();
+    updateHud();
   });
 
   el.interact.addEventListener('click', () => handlers.onInteract?.());
@@ -405,7 +442,7 @@ export function setSailing(on) {
   el.shipcardTitle.textContent = on ? `⛵ ${state.shipName} · Auf See` : '🏴‍☠️ Freier Seefahrer';
   el.helpText.innerHTML = on
     ? 'W / S oder Joystick: Fahrt &amp; Bremsen<br>A / D: Ruder · ⚔ / Leertaste: Breitseite<br>E: Anlegen, sobald Land in Sicht ist'
-    : 'Joystick / WASD: bewegen · ⚔ angreifen · Q: Teufelsfrucht<br>Türen, Händler &amp; Schiffe: E / Aktion<br>60 km Open World · 9 Inseln · 9 Schätze';
+    : 'Joystick / WASD: bewegen · ⚔ angreifen · Q: Frucht<br>E: Aktion · V: Bau-Menü · rechts: Bauen &amp; Survival<br>60 km Open World · 9 Inseln · 9 Schätze';
 }
 
 export function updateCompass(angleRad, text) {
@@ -445,11 +482,13 @@ export function updateBag() {
   const bossCount = Object.values(state.bosses || {}).filter(Boolean).length;
   if (el.bagBosses) el.bagBosses.textContent = `${bossCount} / 9`;
   if (el.bagQuests) el.bagQuests.textContent = `${state.questsDone?.length || 0} / 9`;
+  if (el.bagBuilds) el.bagBuilds.textContent = `${state.placedBuilds ?? 0} / ${BUILD_LIMIT}`;
+  if (el.bagBestwave) el.bagBestwave.textContent = `${state.survival?.bestWave || 0}`;
   el.bagNote.textContent = fruitInfo?.fruit
     ? `${fruitInfo.fruit.icon} ${fruitInfo.fruit.name}: ${fruitInfo.fruit.skill.desc} Drücke Q für die aktive Fähigkeit – aber meide Seewasser, dort bist du geschwächt.`
     : (state.hasFruit
       ? 'Die Kraftfrucht wirkt: Du bist stärker und zäher als jeder gewöhnliche Pirat.'
-      : 'Tipp: Im Kontor gibt es Bauholz und Ausrüstung, in der Schmiede Rüstungen, in der Werft die MS Freiheit, in der Taverne stärkende Getränke – und auf den Inseln warten Teufelsfrüchte und Crewmitglieder.');
+      : 'Tipp: Im Kontor gibt es Bauholz, Bündel, Elixiere und Ankauf; in Schmiede, Werft und Taverne findest du Ausrüstung und Stärkung. Mit V öffnest du das Bau-Menü samt Bordbasar, über 🧟 Survival startest du den Überlebensmodus mit Hunger, Durst und Gegnerwellen.');
 }
 
 export function bagVisible() { return el.bagMenu.classList.contains('show'); }
@@ -498,7 +537,8 @@ export function renderService() {
   el.tipsyPct.textContent = `${Math.round(state.tipsy)}%`;
 
   if (station.kind === 'shop') {
-    el.serviceList.innerHTML = SHOP_ITEMS.map((item) => {
+    let html = `<div class="service-section-title">Vorräte, Material &amp; Ausrüstung</div>`;
+    html += SHOP_ITEMS.map((item) => {
       const owned = Boolean(item.once && state[item.once]);
       const short = state.gold < item.price;
       const cost = owned
@@ -510,6 +550,21 @@ export function renderService() {
         label: owned ? 'GEKAUFT' : 'KAUFEN', action: 'buy', id: item.id
       });
     }).join('');
+    html += `<div class="service-section-title">Ankauf · überschüssiges Material verkaufen</div>`;
+    html += SELL_ITEMS.map((item) => {
+      const have = state[item.resource] ?? 0;
+      const empty = have < 1;
+      const cost = empty
+        ? `<span class="short">Kein ${item.label} an Bord</span>`
+        : `+🪙 ${item.price} · Bestand ${have}`;
+      return itemCard({
+        icon: item.icon, name: item.name,
+        desc: `Verkaufe 1× ${item.label} an den Kontor und erhalte ${item.price} Dublonen.`,
+        owned: false, cost, disabled: empty,
+        label: 'VERKAUFEN', action: 'sell', id: item.id
+      });
+    }).join('');
+    el.serviceList.innerHTML = html;
   } else if (station.kind === 'smith') {
     el.serviceList.innerHTML = RECIPES.map((recipe) => {
       const owned = recipe.owned();
@@ -581,13 +636,109 @@ export function renderService() {
   }
 }
 
-export function openMenu(title, text, primaryLabel = 'WEITER SPIELEN', hideSecondary = false) {
+// ------------------------------------------------------- survival & build UI
+export function updateSurvivalHud(info) {
+  const active = Boolean(info?.active);
+  el.survivalHud?.classList.toggle('show', active);
+  document.body.classList.toggle('survival-active', active);
+  if (el.survivalToggle) {
+    el.survivalToggle.textContent = active ? '🛑 SURVIVAL-MODUS BEENDEN' : '🧟 SURVIVAL-MODUS STARTEN';
+  }
+  if (el.survivalBtn) {
+    el.survivalBtn.classList.toggle('active', active);
+    const span = el.survivalBtn.querySelector('span');
+    if (span) span.textContent = active ? 'BEENDEN' : 'SURVIVAL';
+  }
+  if (!active || !el.survivalHud) return;
+  const wave = Math.max(0, info.wave || 0);
+  const alive = info.alive || 0;
+  el.survivalWave.textContent = wave > 0 ? `Welle ${wave}` : 'Bereit';
+  el.survivalTimer.textContent = info.inWave
+    ? `Welle läuft · ${alive} Gegner`
+    : `Nächste Welle in ${Math.max(0, Math.ceil(info.nextWaveIn || 0))}s`;
+  el.survivalScore.textContent = `${fmt(info.score || 0)} Pkt.`;
+  const hunger = Math.max(0, Math.min(100, Math.round(info.hunger ?? 100)));
+  const thirst = Math.max(0, Math.min(100, Math.round(info.thirst ?? 100)));
+  el.survivalHunger.style.width = `${hunger}%`;
+  el.survivalHunger.style.background = hunger < 25
+    ? 'linear-gradient(90deg, #ff5548, #ff9a52)'
+    : 'linear-gradient(90deg, #e29c3f, #ffd36b)';
+  el.survivalHungerVal.textContent = `${hunger}%`;
+  el.survivalThirst.style.width = `${thirst}%`;
+  el.survivalThirst.style.background = thirst < 25
+    ? 'linear-gradient(90deg, #ff5548, #ff9a52)'
+    : 'linear-gradient(90deg, #4a9fd8, #7fd8f2)';
+  el.survivalThirstVal.textContent = `${thirst}%`;
+  el.survivalEnemies.textContent = `Gegner: ${alive}`;
+  el.survivalBest.textContent = `Bestwelle: ${Math.max(info.bestWave || 0, wave)}`;
+}
+
+export function buildVisible() { return Boolean(el.buildMenu?.classList.contains('show')); }
+
+export function openBuild(tab = 'build') {
+  buildTab = tab === 'bord' ? 'bord' : 'build';
+  renderBuild();
+  el.buildMenu?.classList.add('show');
+  handlers.onModalChange?.();
+}
+
+export function closeBuild() {
+  if (!buildVisible()) return;
+  el.buildMenu?.classList.remove('show');
+  handlers.onModalChange?.();
+}
+
+export function renderBuild() {
+  if (!el.buildList) return;
+  const builtCount = state.placedBuilds ?? 0;
+  el.buildGold.textContent = fmt(state.gold);
+  el.buildWood.textContent = `${state.wood}`;
+  el.buildIron.textContent = `${state.iron}`;
+  el.buildCount.textContent = `${builtCount}/${BUILD_LIMIT}`;
+  el.buildTabs?.querySelectorAll('button[data-tab]').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.tab === buildTab);
+  });
+  if (buildTab === 'build') {
+    const limitReached = builtCount >= BUILD_LIMIT;
+    el.buildNote.textContent = 'Bauwerke werden 3 m vor dir platziert – dreh dich vorher in die richtige Richtung.';
+    el.buildList.innerHTML = BUILDABLES.map((spec) => {
+      const missingGold = state.gold < spec.gold;
+      const missingWood = state.wood < spec.wood;
+      const missingIron = state.iron < spec.iron;
+      const disabled = limitReached || missingGold || missingWood || missingIron;
+      const label = limitReached ? 'LIMIT ERREICHT'
+        : missingWood ? 'ZU WENIG HOLZ'
+        : missingIron ? 'ZU WENIG ERZ'
+        : missingGold ? 'ZU WENIG GOLD'
+        : 'BAUEN';
+      const cost = `🪙 ${spec.gold} · 🪵 ${spec.wood} · ⛏️ ${spec.iron}`;
+      return itemCard({
+        icon: spec.icon, name: spec.name, desc: spec.desc, owned: false,
+        cost, disabled, label, action: 'build', id: spec.id
+      });
+    }).join('');
+  } else {
+    el.buildNote.textContent = 'Bordbasar: Lieferung per Kurier mit kleinem Aufschlag – funktioniert überall, auch im Survival-Modus.';
+    el.buildList.innerHTML = BORD_ITEMS.map((item) => {
+      const short = state.gold < item.price;
+      const cost = `🪙 ${item.price}${short ? ' <span class="short">· zu wenig</span>' : ''}`;
+      return itemCard({
+        icon: item.icon, name: item.name, desc: item.desc, owned: false,
+        cost, disabled: short, label: 'LIEFERN', action: 'bordbuy', id: item.id
+      });
+    }).join('');
+  }
+}
+
+export function openMenu(title, text, primaryLabel = 'WEITER SPIELEN', hideSecondary = false, hideSurvival = false) {
   el.menuTitle.textContent = title;
   el.menuText.textContent = text;
   el.resume.textContent = primaryLabel;
   el.restart.style.display = hideSecondary ? 'none' : '';
+  if (el.survivalToggle) el.survivalToggle.style.display = hideSurvival ? 'none' : '';
   el.bagMenu.classList.remove('show');
   el.serviceMenu.classList.remove('show');
+  el.buildMenu?.classList.remove('show');
   el.gameMenu.classList.add('show');
   handlers.onModalChange?.();
 }
@@ -598,5 +749,5 @@ export function closeMenu() {
 }
 
 export function anyModalOpen() {
-  return creatorVisible() || bagVisible() || serviceVisible() || menuVisible();
+  return creatorVisible() || bagVisible() || serviceVisible() || menuVisible() || buildVisible();
 }

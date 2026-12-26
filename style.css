@@ -627,3 +627,121 @@ button:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
   .creator-grid { grid-template-columns: 1fr 1fr; }
   .creator-name-field { grid-column: 1 / -1; }
 }
+
+/* ------------------------------------------- survival mode & build menu */
+.quick-tools {
+  position: absolute;
+  right: 18px;
+  top: 302px;
+  width: 218px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  pointer-events: auto;
+}
+.quick-tools button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 38px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(237, 198, 96, .42);
+  background: rgba(6, 20, 34, .88);
+  color: #fff0cf;
+  font-size: 11px;
+  font-weight: bold;
+  letter-spacing: 1.1px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .28);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  transition: border-color .15s, background .15s, transform .1s;
+}
+.quick-tools button:hover { border-color: rgba(237, 198, 96, .85); background: rgba(13, 38, 56, .94); }
+.quick-tools button:active { transform: scale(.97); }
+#survival-btn { border-color: rgba(255, 150, 110, .45); color: #ffd9c4; }
+#survival-btn.active {
+  background: radial-gradient(circle at 30% 20%, #a23a2c, #56201c 75%);
+  border-color: rgba(255, 190, 150, .75);
+  color: #fff4e8;
+  box-shadow: 0 0 0 1px rgba(255, 150, 110, .35), 0 6px 20px rgba(120, 30, 20, .45);
+}
+
+.survival-hud {
+  display: none;
+  position: absolute;
+  left: 18px;
+  top: 86px;
+  width: 270px;
+  padding: 11px 13px;
+  border-radius: 10px;
+  border-left: 3px solid #ff8a5a;
+  background: linear-gradient(90deg, rgba(42, 15, 15, .95), rgba(9, 21, 32, .82));
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .32);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+.survival-hud.show { display: block; }
+.survival-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 10px; letter-spacing: 1.4px; color: #ffb38a; font-weight: bold; }
+.survival-head b { color: #fff3d6; font: bold 15px Georgia, serif; letter-spacing: 0; }
+.survival-meta { display: flex; justify-content: space-between; gap: 8px; margin: 5px 0 7px; font-size: 11px; color: #d6e4e9; }
+#survival-score { color: var(--gold); font-weight: bold; white-space: nowrap; }
+.survival-bars { display: grid; gap: 5px; }
+.survival-bars label { display: flex; align-items: center; gap: 6px; font-size: 11px; }
+.survival-bars label > span { width: 16px; text-align: center; }
+.survival-bars i { flex: 1; height: 7px; border-radius: 6px; background: #1b2a35; overflow: hidden; }
+.survival-bars i b { display: block; height: 100%; width: 100%; border-radius: 6px; transition: width .25s; background: linear-gradient(90deg, #e29c3f, #ffd36b); }
+.survival-bars em { width: 34px; text-align: right; font-style: normal; font-size: 10px; color: #c9d8df; font-weight: bold; }
+.survival-foot { display: flex; justify-content: space-between; gap: 8px; margin-top: 7px; padding-top: 6px; border-top: 1px solid rgba(255, 255, 255, .12); font-size: 10px; color: #a8bcc5; letter-spacing: .4px; }
+body.survival-active .quest { display: none; }
+body.survival-active .crew-hud { top: 214px; }
+
+.service-section-title {
+  margin: 4px 0 0;
+  font-size: 10px;
+  font-weight: bold;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  color: #d8c796;
+}
+.service-section-title:first-child { margin-top: 0; }
+
+.build-meta { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+.build-tabs { display: flex; gap: 6px; }
+.build-tabs button {
+  min-height: 36px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, .18);
+  background: rgba(255, 255, 255, .06);
+  font-size: 11px;
+  font-weight: bold;
+  letter-spacing: .7px;
+  color: #d6e4e9;
+}
+.build-tabs button.active { border-color: rgba(237, 198, 96, .7); background: rgba(237, 198, 96, .16); color: #fff2d2; }
+.build-res { font-size: 11px; color: #c9d8df; white-space: nowrap; }
+.build-res b { color: var(--gold); }
+#survival-toggle { background: linear-gradient(180deg, #5a8ba8, #274a63) !important; color: #f2fbff !important; border-color: rgba(160, 220, 255, .5) !important; }
+
+@media (max-width: 760px) {
+  .quick-tools { right: 12px; top: 242px; width: 148px; gap: 5px; }
+  .quick-tools button { min-height: 34px; padding: 6px 8px; font-size: 10px; letter-spacing: .7px; }
+  .survival-hud { left: 12px; top: 54px; width: 208px; padding: 9px 10px; }
+  .survival-head { font-size: 9px; letter-spacing: 1px; }
+  .survival-head b { font-size: 13px; }
+  .survival-meta { font-size: 10px; margin: 4px 0 5px; }
+  .survival-foot { font-size: 9px; margin-top: 5px; padding-top: 5px; }
+  body.survival-active .crew-hud { top: 184px; }
+  .build-meta { gap: 7px; }
+  .build-tabs button { min-height: 34px; padding: 6px 11px; font-size: 10px; }
+  .build-res { font-size: 10px; }
+}
+@media (max-width: 430px) {
+  .survival-hud { width: 184px; }
+}
+@media (max-height: 560px) and (orientation: landscape) {
+  .quick-tools { top: 208px; }
+  .quick-tools button { min-height: 30px; padding: 5px 8px; font-size: 9px; }
+}

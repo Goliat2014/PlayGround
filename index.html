@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#071c2c">
 <title>Grand Tides — Piraten-Abenteuer</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8F%B4%E2%80%8D%E2%98%A0%EF%B8%8F%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="./style.css?v=5">
+<link rel="stylesheet" href="./style.css?v=6">
 </head>
 <body>
 <canvas id="world" aria-label="3D-Piratenwelt"></canvas>
@@ -35,6 +35,16 @@
     <span id="quest">Baue in der Werft ein Schiff, bereise die 60-km-Welt und finde alle Schätze · 0/9</span>
   </div>
 
+  <div id="survival-hud" class="survival-hud" aria-live="polite">
+    <div class="survival-head"><span>🧟 SURVIVAL</span><b id="survival-wave">Welle 0</b></div>
+    <div class="survival-meta"><span id="survival-timer">Nächste Welle in 6s</span><span id="survival-score">0 Pkt.</span></div>
+    <div class="survival-bars">
+      <label><span>🍖</span><i><b id="survival-hunger"></b></i><em id="survival-hunger-val">100%</em></label>
+      <label><span>💧</span><i><b id="survival-thirst"></b></i><em id="survival-thirst-val">100%</em></label>
+    </div>
+    <div class="survival-foot"><span id="survival-enemies">Gegner: 0</span><span id="survival-best">Bestwelle: 0</span></div>
+  </div>
+
   <div class="mini">
     <div class="row"><span>ENTDECKUNG</span><b id="discover">0%</b></div>
     <i><b id="discoverbar"></b></i>
@@ -51,13 +61,18 @@
     </div>
   </div>
 
+  <div class="quick-tools">
+    <button id="build-btn" type="button" title="Bau-Menü &amp; Bordbasar (V)">🔨 <span>BAU-MENÜ</span></button>
+    <button id="survival-btn" type="button" title="Survival-Modus starten">🧟 <span>SURVIVAL</span></button>
+  </div>
+
   <div id="crew-hud" class="crew-hud"></div>
 
   <div class="bottom">
     <div class="shipcard" id="shipcard">
       <strong id="shipcard-title">🏴‍☠️ Freier Seefahrer</strong>
       <div class="hull-row" id="hull-row"><span>RUMPF</span><i><b id="hullbar"></b></i><span id="hull-value">100</span></div>
-      <div class="help" id="help-text">Joystick / WASD: bewegen · ⚔ angreifen<br>Türen, Händler &amp; Schiffe: E / Aktion<br>60 km Open World · 9 Inseln · 9 Schätze</div>
+      <div class="help" id="help-text">Joystick / WASD: bewegen · ⚔ angreifen<br>E: Aktion · V: Bau-Menü · rechts: Survival<br>60 km Open World · 9 Inseln · 9 Schätze</div>
     </div>
   </div>
 
@@ -165,6 +180,8 @@
       <div class="slot">🤝 Crew <span id="bag-crew">0 / 6</span></div>
       <div class="slot">☠️ Bosse <span id="bag-bosses">0 / 9</span></div>
       <div class="slot">📜 Quests <span id="bag-quests">0 / 9</span></div>
+      <div class="slot">🏗️ Bauwerke <span id="bag-builds">0 / 16</span></div>
+      <div class="slot">🧟 Bestwelle <span id="bag-bestwave">0</span></div>
     </div>
     <p id="bag-note" style="margin-bottom:0">Tipp: Im Kontor gibt es Bauholz, Ausrüstung und Proviant, in der Schmiede Rüstungen, in der Werft baust du die MS Freiheit und in der Taverne gibt es stärkende Getränke.</p>
     <button id="close-bag">SCHLIESSEN</button>
@@ -190,16 +207,42 @@
   </div>
 </div>
 
+<div class="menu" id="build-menu" role="dialog" aria-modal="true" aria-labelledby="build-title">
+  <div class="panel service-panel build-panel">
+    <div class="service-head">
+      <div>
+        <small>BAU-MENÜ &amp; BORDBASAR</small>
+        <div class="service-title-row"><span class="service-icon">🔨</span><h2 id="build-title">Feldwerkstatt</h2></div>
+        <p id="build-subtitle">Errichte Lagerfeuer, Lazarette, Barrikaden und Kanonentürme – oder lass Vorräte per Kurier liefern.</p>
+      </div>
+      <div class="wallet">🪙 <span id="build-gold">0</span><small>DUBLONEN</small></div>
+    </div>
+    <div class="build-meta">
+      <div class="build-tabs" id="build-tabs">
+        <button type="button" data-tab="build" class="active">🔨 BAUEN</button>
+        <button type="button" data-tab="bord">🧺 BORDBASAR</button>
+      </div>
+      <div class="build-res">🪵 <b id="build-wood">0</b> · ⛏️ <b id="build-iron">0</b> · 🏗️ <b id="build-count">0/16</b></div>
+    </div>
+    <div class="service-list" id="build-list"></div>
+    <div class="panel-footer">
+      <span class="footer-note" id="build-note">Bauwerke werden 3 m vor dir platziert – dreh dich vorher in die richtige Richtung.</span>
+      <button class="ghost" id="build-close">SCHLIESSEN</button>
+    </div>
+  </div>
+</div>
+
 <div class="menu" id="game-menu" role="dialog" aria-modal="true" aria-labelledby="menu-title">
   <div class="panel">
     <h2 id="menu-title">Grand Tides</h2>
     <p id="menu-text">Erkunde die Inseln, finde ihre Schätze und verteidige dich mit deinem Säbel.</p>
     <button id="resume">WEITER SPIELEN</button>
+    <button id="survival-toggle" type="button">🧟 SURVIVAL-MODUS STARTEN</button>
     <button id="restart">NEUSTART</button>
   </div>
 </div>
 
 <noscript>Für dieses 3D-Piratenspiel wird JavaScript benötigt.</noscript>
-<script type="module" src="./game.js?v=10"></script>
+<script type="module" src="./game.js?v=11"></script>
 </body>
 </html>

@@ -13,7 +13,8 @@ import { buildingContains } from './structures.js';
 import { createHero, createEnemy, createBoss, addNpcToWorld, updateNpcs } from './characters.js';
 import { npcSpecs } from './props.js';
 import {
-  state, SHOP_ITEMS, RECIPES, DRINKS, TREASURE_GOAL, SHIP_RECIPE, SHIP_UPGRADES,
+  state, SHOP_ITEMS, RECIPES, DRINKS, SELL_ITEMS, BORD_ITEMS, BUILDABLES, BUILD_LIMIT,
+  TREASURE_GOAL, SHIP_RECIPE, SHIP_UPGRADES,
   WEAPONS, FIGHTING_STYLES, swordDamage, damageReduction, fmtDist, bountyRank,
   attackReach, attackCooldown, weaponName
 } from './state.js';
@@ -39,6 +40,15 @@ import {
 } from './devilfruits.js';
 import { initNaval, updateNaval, patrols, firePlayerCannons, damagePatrol } from './naval.js';
 import { BOSSES, bossSpecById, markBossDefeated, bossDefeated, questForIsland } from './quests.js';
+import {
+  buildStructure, updateConstruction, setConstructionContext, clearStructures,
+  placedStructures
+} from './construction.js';
+import {
+  startSurvival as startSurvivalRun, stopSurvival as stopSurvivalRun,
+  updateSurvival, survivalInfo, registerSurvivalKill, nourish,
+  cleanupSurvivalTick, setSurvivalNeeds, forceNextWave
+} from './survival.js';
 import * as UI from './ui.js';
 
 let patrolAlertCd = 0;
@@ -172,6 +182,11 @@ function groundY(x, z) {
   return y;
 }
 
+setConstructionContext({
+  validator: (x, z) => canWalk(x, z) && !buildings.some((b) => buildingContains(b, x, z)),
+  groundY: (x, z) => groundY(x, z)
+});
+
 const player = {
   x: spawnPoint.x, z: spawnPoint.z, y: groundY(spawnPoint.x, spawnPoint.z),
   rotY: 0, attackCd: 0, swing: 0, invuln: 0, walkPhase: 0, moveAmt: 0, wobble: 0
@@ -203,8 +218,12 @@ UI.initUI({
   onAttack: () => tryAttack(),
   onSkill: () => tryFruitSkill(),
   onBuy: (id) => buyItem(id),
+  onSell: (id) => sellItem(id),
   onCraft: (id) => craftItem(id),
   onDrink: (id) => drinkItem(id),
+  onBuild: (id) => buildItem(id),
+  onBordBuy: (id) => buyBordItem(id),
+  onSurvivalToggle: () => toggleSurvival(),
   onShip: (id) => buildShip(id),
   onUpgradeShip: (tier) => upgradeShip(tier),
   onCreatorPreview: (draft) => applyCreatorDraft(draft, false),
@@ -216,6 +235,7 @@ UI.initUI({
 });
 UI.updateHud();
 UI.updateCrewHud(crewList());
+UI.updateSurvivalHud(survivalInfo());
 
 initDevilFruits({
   skyIsland: SKY_ISLAND,
@@ -288,14 +308,34 @@ function buyItem(id) {
   if (item.once && state[item.once]) return;
   state.gold -= item.price;
   if (id === 'proviant') {
-    state.hp = Math.min(state.maxHp, state.hp + 40);
-    UI.showToast('🍖 Proviant verzehrt: +40 Lebenspunkte');
+    const before = state.hp;
+    state.hp = Math.min(state.maxHp, state.hp + (item.heal ?? 40));
+    nourish(item.food ?? 0, item.drink ?? 0);
+    const fed = state.survival?.active ? ' · Hunger & Durst gestillt' : '';
+    const gained = Math.round(state.hp - before);
+    UI.showToast(gained > 0
+      ? `🍖 Proviant verzehrt: +${gained} LP${fed}`
+      : `🍖 Proviant verzehrt: LP bereits voll${fed}`);
+  } else if (id === 'elixier') {
+    const before = state.hp;
+    state.hp = Math.min(state.maxHp, state.hp + (item.heal ?? 70));
+    nourish(0, item.drink ?? 0);
+    const gained = Math.round(state.hp - before);
+    UI.showToast(gained > 0
+      ? `🧪 Elixier getrunken: +${gained} LP · Durst gelöscht`
+      : '🧪 Elixier getrunken: LP bereits voll · Durst gelöscht');
   } else if (id === 'erz') {
     state.iron += 1;
     UI.showToast('⛏️ +1 Eisenerz für die Schmiede');
   } else if (id === 'holz') {
     state.wood += 1;
     UI.showToast('🪵 +1 Bauholz für die Werft');
+  } else if (id === 'holzbundle') {
+    state.wood += 5;
+    UI.showToast('🪵 5× Bauholz geliefert – perfekt für dein Bau-Menü');
+  } else if (id === 'erzbundle') {
+    state.iron += 3;
+    UI.showToast('⛏️ 3× Eisenerz geliefert – für Schmiede, Werft & Kanonentürme');
   } else if (id === 'karte') {
     state.hasMap = true;
     UI.showToast('🗺️ Schatzkarte gekauft – die Anzeige führt dich zum nächsten Schatz');
@@ -309,6 +349,62 @@ function buyItem(id) {
     hero.userData.equipment.setFruit(true);
     UI.showToast('🍈 Kraftfrucht gegessen: +25 max. LP und +1 Schaden!', 3200);
   }
+  UI.updateHud();
+}
+
+function sellItem(id) {
+  const item = SELL_ITEMS.find((i) => i.id === id);
+  if (!item) return;
+  const have = state[item.resource] ?? 0;
+  if (have < 1) return;
+  state[item.resource] = have - 1;
+  state.gold += item.price;
+  UI.showToast(`🪙 1× ${item.label} verkauft: +${item.price} Dublonen`, 2200);
+  UI.updateHud();
+}
+
+function buyBordItem(id) {
+  const item = BORD_ITEMS.find((i) => i.id === id);
+  if (!item || state.gold < item.price) return;
+  state.gold -= item.price;
+  if (item.heal) state.hp = Math.min(state.maxHp, state.hp + item.heal);
+  if (item.tipsy) state.tipsy = Math.min(100, state.tipsy + item.tipsy);
+  if (item.food || item.drink) nourish(item.food || 0, item.drink || 0);
+  if (item.wood) state.wood += item.wood;
+  if (item.iron) state.iron += item.iron;
+  UI.showToast(`${item.icon} ${item.name} per Kurier geliefert!`, 2400);
+  UI.updateHud();
+}
+
+function buildItem(id) {
+  if (deadPending) return { ok: false, msg: 'Nicht jetzt – du bist kampfunfähig.' };
+  const res = buildStructure(id, { x: player.x, z: player.z, rotY: player.rotY });
+  if (!res.ok) {
+    UI.showToast(res.msg, 2600);
+    UI.updateHud();
+    return res;
+  }
+  UI.showToast(`${res.spec.icon} ${res.spec.name} errichtet! ${res.spec.desc}`, 3400);
+  UI.updateHud();
+  return res;
+}
+
+function toggleSurvival() {
+  if (deadPending || UI.creatorVisible()) return;
+  const active = Boolean(state.survival?.active);
+  if (active) {
+    const info = survivalInfo();
+    stopSurvivalRun();
+    UI.closeMenu();
+    UI.updateSurvivalHud(survivalInfo());
+    UI.showToast(`🛑 Survival beendet – Welle ${info.wave} · ${info.score} Pkt. · Bestwert Welle ${Math.max(info.bestWave, info.wave)}`, 3600);
+    UI.updateHud();
+    return;
+  }
+  startSurvivalRun();
+  UI.closeMenu();
+  UI.updateSurvivalHud(survivalInfo());
+  UI.showToast('🧟 Survival-Modus gestartet! Halte Hunger & Durst im Zaum, baue Lagerfeuer & Türme (V) und überlebe die Wellen.', 4400);
   UI.updateHud();
 }
 
@@ -331,6 +427,7 @@ function drinkItem(id) {
   state.gold -= drink.price;
   state.hp = Math.min(state.maxHp, state.hp + drink.heal);
   state.tipsy = Math.min(100, state.tipsy + drink.tipsy);
+  nourish(drink.food || 0, drink.drink || 0);
   UI.showToast(`🍻 ${drink.name}! Prost, Käpt'n!`, 2400);
   UI.updateHud();
 }
@@ -455,6 +552,7 @@ function killEnemy(e) {
   const gold = 8 + (e.value % 7);
   state.gold += gold;
   state.bounty += 25;
+  if (e.survival) registerSurvivalKill(e);
   let msg = `⚔ ${e.name} besiegt! +${gold} 🪙 · +25 Kopfgeld`;
   if (Math.random() < 0.5) {
     state.iron += 1;
@@ -535,16 +633,38 @@ function takeDamage(raw) {
   player.invuln = 0.5;
   UI.flashHurt();
   UI.updateHud();
-  if (state.hp <= 0) {
-    deadPending = true;
-    UI.resetJoy();
-    keys.clear();
-    UI.openMenu(
-      'Über Bord gespült',
-      'Die Marine hat dich erwischt. Du wachst am Hafen von Windrufer wieder auf – 20 Dublonen sind weg, deine Beute bleibt.',
-      'AM HAFEN AUFWACHEN'
-    );
+  if (state.hp <= 0) handlePlayerDeath();
+}
+
+function handlePlayerDeath() {
+  if (deadPending) return;
+  deadPending = true;
+  UI.resetJoy();
+  keys.clear();
+  let survivalNote = '';
+  if (state.survival?.active) {
+    const info = survivalInfo();
+    stopSurvivalRun();
+    UI.updateSurvivalHud(survivalInfo());
+    survivalNote = ` Im Survival-Modus erreichst du Welle ${info.wave} mit ${info.score} Punkten (Bestwert: Welle ${Math.max(info.bestWave, info.wave)}).`;
   }
+  UI.openMenu(
+    'Über Bord gespült',
+    `Die Marine hat dich erwischt. Du wachst am Hafen von Windrufer wieder auf – 20 Dublonen sind weg, deine Beute bleibt.${survivalNote}`,
+    'AM HAFEN AUFWACHEN',
+    false,
+    true
+  );
+}
+
+function damagePlayerExposure(raw) {
+  if (deadPending) return;
+  const fm = getFruitModifiers();
+  const dmg = Math.max(1, Math.round(raw * (fm.defenseMul ?? 1)));
+  state.hp = Math.max(0, state.hp - dmg);
+  UI.flashHurt();
+  UI.updateHud();
+  if (state.hp <= 0) handlePlayerDeath();
 }
 
 function openChest(chest) {
@@ -923,6 +1043,17 @@ function updatePlayer(dt) {
   ud.body.position.y = Math.abs(Math.sin(player.walkPhase)) * 0.07 * player.moveAmt;
 }
 
+function spawnSurvivalEnemy(x, z, wave, index) {
+  const island = findIslandAt(x, z) || nearestIsland(x, z).island || homeIsland;
+  const enemy = createEnemy(x, z, island, enemyIndex++);
+  enemy.baseY = groundY(x, z);
+  enemy.root.position.y = enemy.baseY;
+  enemy.aggro = true;
+  enemy.root.visible = true;
+  void wave; void index;
+  return enemy;
+}
+
 // ------------------------------------------------------------------- enemies
 function updateEnemies(dt) {
   for (const e of enemies) {
@@ -1254,6 +1385,7 @@ window.addEventListener('keydown', (e) => {
   if (code === 'Escape') {
     if (UI.creatorVisible()) return;
     if (UI.bagVisible()) { UI.hideBag(); return; }
+    if (UI.buildVisible()) { UI.closeBuild(); return; }
     if (UI.serviceVisible()) { UI.closeService(); return; }
     if (UI.menuVisible()) {
       if (!deadPending) UI.closeMenu();
@@ -1265,9 +1397,17 @@ window.addEventListener('keydown', (e) => {
     return;
   }
   if (code === 'KeyB' || code === 'Tab') {
-    if (UI.serviceVisible() || UI.menuVisible()) return;
+    if (UI.serviceVisible() || UI.menuVisible() || UI.buildVisible()) return;
     if (UI.bagVisible()) UI.hideBag();
     else { keys.clear(); UI.resetJoy(); UI.openBag(); }
+    return;
+  }
+  if (code === 'KeyV') {
+    if (UI.creatorVisible() || UI.bagVisible() || UI.serviceVisible() || UI.menuVisible()) return;
+    keys.clear();
+    UI.resetJoy();
+    if (UI.buildVisible()) UI.closeBuild();
+    else UI.openBuild('build');
     return;
   }
   if (UI.anyModalOpen()) return;
@@ -1368,7 +1508,9 @@ function sinkShip() {
   UI.openMenu(
     '🌊 Schiffbruch!',
     `Die ${state.shipName} wurde versenkt. Sie treibt halb reparaturbedürftig wieder am Hafensteg von Windrufer – du wachst am Hafen auf. Die Bergung kostet 20 Dublonen.`,
-    'AM HAFEN AUFWACHEN'
+    'AM HAFEN AUFWACHEN',
+    false,
+    true
   );
 }
 
@@ -1399,6 +1541,19 @@ function focusIsSnowy(focus) {
 
 let lastCrewKey = '';
 let lastSeawaterWeak = false;
+let healHudDirty = false;
+let healHudTimer = 0;
+
+const survivalCtx = {
+  get player() { return player; },
+  get sailing() { return ship.sailing; },
+  toast: (msg, ms) => UI.showToast(msg, ms),
+  canSpawnAt: (x, z) => canEnemyWalk(x, z)
+    && !buildings.some((b) => buildingContains(b, x, z))
+    && Math.abs(groundY(x, z) - player.y) < 9,
+  spawnEnemy: (x, z, wave, index) => spawnSurvivalEnemy(x, z, wave, index),
+  damagePlayer: (raw) => damagePlayerExposure(raw)
+};
 
 function syncSeawater() {
   const weak = Boolean(ship.sailing && state.devilFruit);
@@ -1449,9 +1604,30 @@ function frame() {
       island: findIslandAt(player.x, player.z)
     };
     updateCrew(dt, elapsed, crewCtx);
+
+    updateConstruction(dt, elapsed, {
+      player,
+      sailing: ship.sailing,
+      enemies,
+      healPlayer: (amount) => {
+        if (state.hp >= state.maxHp) return;
+        state.hp = Math.min(state.maxHp, state.hp + amount);
+        healHudDirty = true;
+      },
+      damageEnemy: (e, dmg, knock, source) => damageEnemy(e, dmg, knock, source)
+    });
+    healHudTimer += dt;
+    if (healHudDirty && healHudTimer > 0.18) {
+      healHudTimer = 0;
+      healHudDirty = false;
+      UI.updateHud();
+    }
+    updateSurvival(dt, elapsed, survivalCtx);
+    UI.updateSurvivalHud(survivalInfo());
   } else {
     UI.setInteract(null);
   }
+  cleanupSurvivalTick();
 
   const focus = ship.sailing
     ? { x: ship.x, y: 1.5, z: ship.z }
@@ -1484,6 +1660,7 @@ function frame() {
       UI.updateCrewHud(crewList());
     }
     updateQuestHud();
+    UI.updateSurvivalHud(survivalInfo());
   }
 
   compassTimer += dt;
@@ -1505,6 +1682,7 @@ updateQuestHud();
 UI.updateFruitHud(getFruitHud());
 UI.updateShipHud(state.shipHp, state.shipMaxHp);
 UI.updateEnvironment(weatherState, getHourString());
+UI.updateSurvivalHud(survivalInfo());
 frame();
 
 // Kleine Diagnose-Schnittstelle (z. B. für Browser-Tests).
@@ -1563,5 +1741,37 @@ window.__grandTides = {
     for (let i = 0; i < steps; i++) updateCrew(1 / 30, elapsed + i / 30, ctx);
   },
   setWeather, setTime,
-  getHourString
+  getHourString,
+  // Survival & Bau-Menü
+  get placedStructures() { return placedStructures; },
+  get buildOpen() { return UI.buildVisible(); },
+  get survival() { return survivalInfo(); },
+  openBuild() { UI.openBuild('build'); },
+  openBord() { UI.openBuild('bord'); },
+  closeBuild() { UI.closeBuild(); },
+  build(id) {
+    state.gold += 500;
+    state.wood += 50;
+    state.iron += 50;
+    const res = buildItem(id);
+    UI.renderBuild();
+    return res;
+  },
+  clearBuilds() { clearStructures(); UI.updateHud(); },
+  sellItem(id) { sellItem(id); },
+  buyBordItem(id) { buyBordItem(id); },
+  buy(id) { buyItem(id); },
+  drink(id) { drinkItem(id); },
+  toggleSurvival() { toggleSurvival(); },
+  startSurvival() { if (!state.survival.active) toggleSurvival(); return survivalInfo(); },
+  stopSurvival() { if (state.survival.active) toggleSurvival(); return survivalInfo(); },
+  forceSurvivalWave() { forceNextWave(); return survivalInfo(); },
+  setSurvivalNeeds(h, t) { const info = setSurvivalNeeds(h, t); UI.updateSurvivalHud(info); return info; },
+  survivalClearEnemies() { cleanupSurvivalTick(); },
+  survivalSpawnNow() {
+    const s = state.survival;
+    if (!s.active) return survivalInfo();
+    s.nextWaveIn = 0;
+    return updateSurvival(0.01, elapsed, survivalCtx);
+  }
 };
