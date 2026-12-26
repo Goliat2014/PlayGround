@@ -53,6 +53,11 @@ export const islands = [
     plateau: { x: 0, z: 0, rx: 25, rz: 20, y: 8.5, flat: 1.02, outer: 1.36 },
     riverWidth: 3.0, riverScale: 3.8, riverKind: 'water',
     riverPoints: [[-22, -49], [-28, -38], [-34, -24], [-36, -6], [-33, 12], [-29, 28], [-22, 42], [-16, 51]]
+  },
+  {
+    id: 'piratenstadt', x: 11000, z: -5000, r: 230, peak: 24, name: 'Rabenbucht', kind: 'pirate',
+    biomeLabel: 'Piratenstadt & Schwarzmarkt', mapColor: '#8f5a4a',
+    plateau: { x: 0, z: 0, rx: 32, rz: 26, y: 7.6, flat: 1.02, outer: 1.36 }
   }
 ];
 
@@ -105,10 +110,12 @@ function rawTerrainHeight(island, lx, lz) {
 }
 
 export function terrainHeightLocal(island, lx, lz) {
+  if (island.isSky) return Math.hypot(lx, lz) <= island.r - 2 ? 0 : -2.4;
   return rawTerrainHeight(island, lx, lz);
 }
 
 export function terrainHeightWorld(island, wx, wz) {
+  if (island.isSky) return island.y + terrainHeightLocal(island, wx - island.x, wz - island.z);
   return rawTerrainHeight(island, wx - island.x, wz - island.z);
 }
 
@@ -420,7 +427,7 @@ function hash2(x, z) {
 /// Adds a detailed, hand-built tree near settlements. `palm === true` keeps old callers working.
 export function addTree(island, lx, lz, scale = 1, palm = false, forcedType = null) {
   const base = terrainHeightLocal(island, lx, lz);
-  if (base < 0.35) return;
+  if (base < 0.35 && !island.isSky) return;
   const group = island.group;
   const palette = foliagePalettes[island.kind] || foliagePalettes.nature;
   const roll = hash2(lx, lz);
@@ -602,7 +609,7 @@ export function addRock(island, lx, lz, scale = 1, addCollision = true) {
 
 export function addBush(island, lx, lz, scale = 1) {
   const base = terrainHeightLocal(island, lx, lz);
-  if (base < 0.3) return;
+  if (base < 0.3 && !island.isSky) return;
   if (island.kind === 'ice' || island.kind === 'volcano') return;
   const palette = foliagePalettes[island.kind] || foliagePalettes.nature;
   const bush = mesh(new THREE.IcosahedronGeometry(0.95 * scale, 0), palette[Math.abs(Math.round(lx * 3)) % palette.length], island.group);
@@ -624,6 +631,7 @@ function terrainColorAt(island, lx, lz, h, f, tmp) {
   else if (kind === 'ice') grass.setHex(0xdcecf3).lerp(new THREE.Color(0xa9cee0), highNoise * 0.55);
   else if (kind === 'volcano') grass.setHex(0x3f3936).lerp(new THREE.Color(0x6a3d30), highNoise * 0.6);
   else if (kind === 'storm') grass.setHex(0x385e4c).lerp(new THREE.Color(0x52745c), noise * 0.6);
+  else if (kind === 'pirate') grass.setHex(0x5b4c44).lerp(new THREE.Color(0x7a5a48), noise * 0.65);
   else grass.setHex(0x5d8a49).lerp(new THREE.Color(0x76a157), noise * 0.6);
 
   tmp.copy(grass);
@@ -650,7 +658,7 @@ function terrainColorAt(island, lx, lz, h, f, tmp) {
 
 const rimColors = {
   nature: 0x79d0c5, desert: 0xe7d19d, jungle: 0x79d0c5, cliff: 0x8bd8d6,
-  ice: 0xcdeefa, volcano: 0xd0834a, storm: 0x7fb3a0
+  ice: 0xcdeefa, volcano: 0xd0834a, storm: 0x7fb3a0, pirate: 0xb07860
 };
 
 let cloudMat = null;

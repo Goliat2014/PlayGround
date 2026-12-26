@@ -45,7 +45,7 @@ export function block(island, lx, lz, w, d, tag = 'prop') {
 export function pushNpc(island, lx, lz, spec = {}) {
   const entry = {
     island, lx, lz, x: island.x + lx, z: island.z + lz,
-    baseY: terrainHeightLocal(island, lx, lz), ...spec
+    baseY: (island.isSky ? island.y : 0) + terrainHeightLocal(island, lx, lz), ...spec
   };
   npcSpecs.push(entry);
   return entry;

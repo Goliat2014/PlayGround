@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#071c2c">
 <title>Grand Tides — Piraten-Abenteuer</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8F%B4%E2%80%8D%E2%98%A0%EF%B8%8F%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="./style.css?v=4">
+<link rel="stylesheet" href="./style.css?v=5">
 </head>
 <body>
 <canvas id="world" aria-label="3D-Piratenwelt"></canvas>
@@ -32,7 +32,7 @@
   <div class="quest">
     <small>Aktuelle Quest</small>
     <strong id="quest-title">Die Schätze der sieben Inseln</strong>
-    <span id="quest">Baue in der Werft ein Schiff, bereise die 60-km-Welt und finde alle Schätze · 0/7</span>
+    <span id="quest">Baue in der Werft ein Schiff, bereise die 60-km-Welt und finde alle Schätze · 0/9</span>
   </div>
 
   <div class="mini">
@@ -41,7 +41,9 @@
     <div class="row"><span>WAFFE</span><b id="weapon-value">Eisensäbel</b></div>
     <div class="row"><span>RÜSTUNG</span><b id="armor-value">Keine</b></div>
     <div class="row"><span>SCHIFF</span><b id="ship-value">Nicht gebaut</b></div>
-    <div class="row"><span>SCHÄTZE</span><b id="island-count">0 / 7</b></div>
+    <div class="row"><span>SCHÄTZE</span><b id="island-count">0 / 9</b></div>
+    <div class="row"><span>CREW</span><b id="crew-value">0 / 6</b></div>
+    <div class="row"><span>FRUCHT</span><b id="fruit-value">Keine</b></div>
     <div class="row optional"><span>KOPFGELD</span><b id="bounty-value">0</b></div>
     <div class="compass-row" id="compass-row">
       <div class="compass-arrow" id="compass-arrow">➤</div>
@@ -49,22 +51,98 @@
     </div>
   </div>
 
+  <div id="crew-hud" class="crew-hud"></div>
+
   <div class="bottom">
     <div class="shipcard" id="shipcard">
       <strong id="shipcard-title">🏴‍☠️ Freier Seefahrer</strong>
-      <div class="help" id="help-text">Joystick / WASD: bewegen · ⚔ angreifen<br>Türen, Händler &amp; Schiffe: E / Aktion<br>60 km Open World · 7 Inseln · 7 Schätze</div>
+      <div class="hull-row" id="hull-row"><span>RUMPF</span><i><b id="hullbar"></b></i><span id="hull-value">100</span></div>
+      <div class="help" id="help-text">Joystick / WASD: bewegen · ⚔ angreifen<br>Türen, Händler &amp; Schiffe: E / Aktion<br>60 km Open World · 9 Inseln · 9 Schätze</div>
     </div>
   </div>
 
   <div class="joystick" id="joystick" aria-label="Bewegungsjoystick"><div class="joy-knob" id="joy-knob"></div></div>
 
   <div class="actions">
+    <button class="action skill hidden" id="skill-btn" title="Teufelsfrucht-Fähigkeit" aria-label="Teufelsfrucht-Fähigkeit"><span id="skill-icon">🌀</span><small>FRUCHT</small><b id="skill-cd"></b></button>
     <button class="action" id="bag-btn" title="Rucksack" aria-label="Rucksack öffnen">🎒<small>TASCHE</small></button>
-    <button class="action primary" id="attack-btn" title="Säbelangriff" aria-label="Angreifen">⚔<small>ANGRIFF</small></button>
+    <button class="action primary" id="attack-btn" title="Angriff / Kanonen" aria-label="Angreifen">⚔<small>ANGRIFF</small></button>
   </div>
 
   <button class="interact" id="interact"></button>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</div>
+
+<div class="menu creator" id="creator-menu" role="dialog" aria-modal="true" aria-labelledby="creator-title">
+  <div class="panel creator-panel">
+    <div class="creator-head">
+      <div>
+        <small>CHARACTER CREATOR</small>
+        <h2 id="creator-title">Erschaffe deinen Piraten</h2>
+        <p>Name, Aussehen, Waffe und Kampfstil – dein Abenteuer auf den 60-km-Meeren beginnt hier.</p>
+      </div>
+      <div class="creator-preview-tag">LIVE-VORSCHAU</div>
+    </div>
+    <div class="creator-grid">
+      <label class="creator-field creator-name-field">
+        <span>Piratenname</span>
+        <input id="creator-name" type="text" maxlength="18" value="Käpt'n Sturm" autocomplete="off" spellcheck="false">
+      </label>
+      <div class="creator-field">
+        <span>Hautfarbe</span>
+        <div class="swatches" id="swatch-skin">
+          <button type="button" data-group="skin" data-color="0xf2c9a5" style="background:#f2c9a5" aria-label="Hell"></button>
+          <button type="button" data-group="skin" data-color="0xd9a172" style="background:#d9a172" aria-label="Warm"></button>
+          <button type="button" data-group="skin" data-color="0xc58a5d" style="background:#c58a5d" aria-label="Gebräunt" class="selected"></button>
+          <button type="button" data-group="skin" data-color="0x8a5a3c" style="background:#8a5a3c" aria-label="Dunkel"></button>
+          <button type="button" data-group="skin" data-color="0x5f4030" style="background:#5f4030" aria-label="Tief"></button>
+        </div>
+      </div>
+      <div class="creator-field">
+        <span>Mantel &amp; Hemd</span>
+        <div class="swatches" id="swatch-tunic">
+          <button type="button" data-group="tunic" data-color="0x274f66" style="background:#274f66" class="selected" aria-label="Ozeanblau"></button>
+          <button type="button" data-group="tunic" data-color="0x8f2e2a" style="background:#8f2e2a" aria-label="Karmesin"></button>
+          <button type="button" data-group="tunic" data-color="0x2f6b4a" style="background:#2f6b4a" aria-label="Waldgrün"></button>
+          <button type="button" data-group="tunic" data-color="0x5a3a6a" style="background:#5a3a6a" aria-label="Pflaume"></button>
+          <button type="button" data-group="tunic" data-color="0xd3a23c" style="background:#d3a23c" aria-label="Gold"></button>
+          <button type="button" data-group="tunic" data-color="0x2b2c33" style="background:#2b2c33" aria-label="Schwarz"></button>
+        </div>
+      </div>
+      <div class="creator-field">
+        <span>Kopftuch</span>
+        <div class="swatches" id="swatch-bandana">
+          <button type="button" data-group="bandana" data-color="0x9c3030" style="background:#9c3030" class="selected" aria-label="Rot"></button>
+          <button type="button" data-group="bandana" data-color="0xe8c35a" style="background:#e8c35a" aria-label="Gelb"></button>
+          <button type="button" data-group="bandana" data-color="0x2f7a5c" style="background:#2f7a5c" aria-label="Grün"></button>
+          <button type="button" data-group="bandana" data-color="0x3e6f9c" style="background:#3e6f9c" aria-label="Blau"></button>
+          <button type="button" data-group="bandana" data-color="0x2c2c30" style="background:#2c2c30" aria-label="Schwarz"></button>
+        </div>
+      </div>
+      <div class="creator-field">
+        <span>Haarfarbe</span>
+        <div class="swatches" id="swatch-hair">
+          <button type="button" data-group="hair" data-color="0x2e2927" style="background:#2e2927" class="selected" aria-label="Schwarz"></button>
+          <button type="button" data-group="hair" data-color="0x5a3a22" style="background:#5a3a22" aria-label="Braun"></button>
+          <button type="button" data-group="hair" data-color="0xd8b05a" style="background:#d8b05a" aria-label="Blond"></button>
+          <button type="button" data-group="hair" data-color="0xb5442e" style="background:#b5442e" aria-label="Rot"></button>
+          <button type="button" data-group="hair" data-color="0xd9d9d9" style="background:#d9d9d9" aria-label="Weiß"></button>
+        </div>
+      </div>
+    </div>
+    <div class="creator-choice-row">
+      <div class="creator-field">
+        <span>Waffe</span>
+        <div class="choice-grid" id="creator-weapons"></div>
+      </div>
+      <div class="creator-field">
+        <span>Kampfstil</span>
+        <div class="choice-grid" id="creator-styles"></div>
+      </div>
+    </div>
+    <p id="creator-summary" class="creator-summary"></p>
+    <button id="creator-confirm">⚓ IN SEE STECHEN</button>
+  </div>
 </div>
 
 <div class="menu" id="bag-menu" role="dialog" aria-modal="true" aria-labelledby="bag-title">
@@ -72,16 +150,21 @@
     <h2 id="bag-title">🎒 Piraten-Rucksack</h2>
     <p>Deine Ausrüstung, Vorräte und Beute auf einen Blick.</p>
     <div class="bag-grid">
-      <div class="slot">⚔ Waffe <span id="bag-weapon">Eisensäbel</span></div>
+      <div class="slot">🏴‍☠️ Pirat <span id="bag-name">Käpt'n Sturm</span></div>
+      <div class="slot">⚔ Waffe <span id="bag-weapon">Säbel</span></div>
       <div class="slot">🛡 Rüstung <span id="bag-armor">Keine</span></div>
       <div class="slot">🪙 Dublonen <span id="bag-gold">80</span></div>
-      <div class="slot">💎 Schatztruhen <span id="bag-treasures">0 / 7</span></div>
+      <div class="slot">💎 Schatztruhen <span id="bag-treasures">0 / 9</span></div>
       <div class="slot">⛏️ Eisenerz <span id="bag-iron">2</span></div>
       <div class="slot">🪵 Bauholz <span id="bag-wood">4</span></div>
       <div class="slot">⛵ Schiff <span id="bag-ship">Nicht gebaut</span></div>
-      <div class="slot">🍈 Gummifrucht <span id="bag-fruit">Nicht gegessen</span></div>
+      <div class="slot">🍈 Teufelsfrucht <span id="bag-fruit">Keine</span></div>
       <div class="slot">🗺️ Schatzkarte <span id="bag-map">Nicht gekauft</span></div>
       <div class="slot">🏴‍☠️ Kopfgeld <span id="bag-bounty">0</span></div>
+      <div class="slot">🎖️ Rang <span id="bag-rank">Unbekannter Pirat</span></div>
+      <div class="slot">🤝 Crew <span id="bag-crew">0 / 6</span></div>
+      <div class="slot">☠️ Bosse <span id="bag-bosses">0 / 9</span></div>
+      <div class="slot">📜 Quests <span id="bag-quests">0 / 9</span></div>
     </div>
     <p id="bag-note" style="margin-bottom:0">Tipp: Im Kontor gibt es Bauholz, Ausrüstung und Proviant, in der Schmiede Rüstungen, in der Werft baust du die MS Freiheit und in der Taverne gibt es stärkende Getränke.</p>
     <button id="close-bag">SCHLIESSEN</button>
@@ -117,6 +200,6 @@
 </div>
 
 <noscript>Für dieses 3D-Piratenspiel wird JavaScript benötigt.</noscript>
-<script type="module" src="./game.js?v=8"></script>
+<script type="module" src="./game.js?v=10"></script>
 </body>
 </html>

@@ -10,32 +10,58 @@ import {
 import { buildMainTown } from './town.js';
 import { buildVillages } from './villages.js';
 import { buildingContains } from './structures.js';
-import { createHero, createEnemy, addNpcToWorld, updateNpcs } from './characters.js';
+import { createHero, createEnemy, createBoss, addNpcToWorld, updateNpcs } from './characters.js';
 import { npcSpecs } from './props.js';
 import {
-  state, SHOP_ITEMS, RECIPES, DRINKS, TREASURE_GOAL, SHIP_RECIPE,
-  swordDamage, damageReduction, fmtDist
+  state, SHOP_ITEMS, RECIPES, DRINKS, TREASURE_GOAL, SHIP_RECIPE, SHIP_UPGRADES,
+  WEAPONS, FIGHTING_STYLES, swordDamage, damageReduction, fmtDist, bountyRank,
+  attackReach, attackCooldown, weaponName
 } from './state.js';
 import { buildForests, forestStats } from './forests.js';
 import { initAnimals, updateAnimals, animals } from './animals.js';
 import { initWeather, updateWeather, weatherState, getHourString, setWeather, setTime } from './weather.js';
 import {
   initShip, revealShip, resetShipToBerth, ship, updateShipVisual, shipForward,
-  SHIP_BERTH, SHIP_MAX_SPEED, SHIP_ACCEL
+  SHIP_BERTH, SHIP_MAX_SPEED, SHIP_ACCEL, setShipTier
 } from './ship.js';
 import { harborOffsetOf } from './harbor.js';
+import { buildPirateCity } from './piratecity.js';
+import {
+  buildSkyIsland, SKY_ISLAND, SKY, SKY_LIFT_STURM, SKY_LIFT_RETURN, skyPlatformHeight
+} from './skyisland.js';
+import {
+  initCrew, bindCrewNpcs, updateCrew, findRecruitTarget, attemptRecruit,
+  crewList, crewModifiers, hasCrew, CREW_SPECS, getCrewPositions
+} from './crew.js';
+import {
+  initDevilFruits, updateDevilFruits, activateFruitSkill, collectFruit,
+  getFruitHud, getFruitModifiers, setSeawater, currentFruit, cycleFruit, FRUITS, getFruitPickups
+} from './devilfruits.js';
+import { initNaval, updateNaval, patrols, firePlayerCannons, damagePatrol } from './naval.js';
+import { BOSSES, bossSpecById, markBossDefeated, bossDefeated, questForIsland } from './quests.js';
 import * as UI from './ui.js';
+
+let patrolAlertCd = 0;
 
 // ---------------------------------------------------------------- world build
 buildTerrainWorld();
 buildMainTown();
 buildVillages();
+buildPirateCity();
+buildSkyIsland();
 decorateWorld();
 buildForests();
 initAnimals();
 for (const spec of npcSpecs) addNpcToWorld(spec);
+initCrew();
+bindCrewNpcs();
 initShip();
 initWeather();
+initNaval({
+  onSunk: (p, source) => handlePatrolSunk(p, source),
+  onPlayerHit: (dmg, p) => damageShip(dmg, p),
+  onAlert: (p) => handlePatrolAlert(p)
+});
 
 const chestByWorld = chests;
 
@@ -62,7 +88,8 @@ const enemySpawns = [
   { island: islands[3], name: 'Riffräuber', hp: 5, damage: 14, spots: [[-16, 12], [-17, -7], [18, -5], [1, 21], [17, 16]] },
   { island: islands[4], name: 'Eisbandit', hp: 6, damage: 15, spots: [[-20, 14], [-18, -12], [20, -8], [0, 28], [18, 24], [-30, 4]] },
   { island: islands[5], name: 'Vulkanpirat', hp: 6, damage: 16, spots: [[-20, 14], [-18, -12], [20, -8], [0, 28], [18, 24], [-30, 4]] },
-  { island: islands[6], name: 'Sturmpirat', hp: 7, damage: 17, spots: [[-20, 14], [-18, -12], [20, -8], [0, 28], [18, 24], [-30, 4]] }
+  { island: islands[6], name: 'Sturmpirat', hp: 7, damage: 17, spots: [[-20, 14], [-18, -12], [20, -8], [0, 28], [18, 24], [-30, 4]] },
+  { island: islands[7], name: 'Rabenpirat', hp: 7, damage: 17, spots: [[-20, 20], [22, -18], [-18, -18], [20, 22], [0, 34], [-32, 0]] }
 ];
 
 let enemyIndex = 0;
@@ -83,9 +110,30 @@ for (const cfg of enemySpawns) {
   }
 }
 
+// Bosses of the nine islands (including the floating sky island).
+for (const spec of BOSSES) {
+  if (state.bosses?.[spec.id]) continue;
+  const island = spec.islandId === 'himmelsinsel'
+    ? SKY_ISLAND
+    : islands.find((i) => i.id === spec.islandId);
+  if (!island) continue;
+  const bx = island.x + spec.lx;
+  const bz = island.z + spec.lz;
+  const boss = createBoss(bx, bz, island, enemyIndex, spec);
+  enemyIndex++;
+  boss.baseY = boss.root.position.y;
+  boss.atkCd = 0.7 + (enemyIndex % 3) * 0.2;
+  boss.rotY = Math.PI;
+  boss.root.rotation.y = boss.rotY;
+  boss.swing = 0;
+  boss.homeX = bx;
+  boss.homeZ = bz;
+}
+
 // ---------------------------------------------------------------------- hero
-const hero = createHero();
+const hero = createHero(state.appearance, state.weapon);
 scene.add(hero);
+hero.userData.equipment.setFruit(Boolean(state.hasFruit || state.devilFruit));
 
 const homeIsland = islands[0];
 const spawnPoint = { x: homeIsland.x, z: homeIsland.z + 33 };
@@ -105,6 +153,13 @@ function spawnOnDock() {
 }
 
 function groundY(x, z) {
+  const sky = skyPlatformHeight(x, z);
+  if (sky != null) {
+    for (const b of buildings) {
+      if (buildingContains(b, x, z)) return Math.max(sky, b.fy);
+    }
+    return sky;
+  }
   let y = surfaceAt(x, z);
   const plazaR = 11.7;
   if (Math.hypot(x - homeIsland.x, z - homeIsland.z) < plazaR) {
@@ -139,22 +194,92 @@ let deadPending = false;
 let interaction = null;
 let compassTimer = 1;
 let waterMsgCd = 0;
+let shipwrecked = false;
 const keys = new Set();
 
 // ------------------------------------------------------------------ UI wires
 UI.initUI({
   onInteract: () => performInteract(),
   onAttack: () => tryAttack(),
+  onSkill: () => tryFruitSkill(),
   onBuy: (id) => buyItem(id),
   onCraft: (id) => craftItem(id),
   onDrink: (id) => drinkItem(id),
   onShip: (id) => buildShip(id),
+  onUpgradeShip: (tier) => upgradeShip(tier),
+  onCreatorPreview: (draft) => applyCreatorDraft(draft, false),
+  onCreatorConfirm: (draft) => applyCreatorDraft(draft, true),
   onResume: () => handleResume(),
   onRestart: () => location.reload(),
   onModalChange: () => { UI.resetJoy(); keys.clear(); },
   onServiceClose: () => {}
 });
 UI.updateHud();
+UI.updateCrewHud(crewList());
+
+initDevilFruits({
+  skyIsland: SKY_ISLAND,
+  getPlayer: () => ({
+    x: player.x, y: player.y, z: player.z,
+    rotY: ship.sailing ? ship.heading + Math.PI : player.rotY
+  }),
+  getEnemies: () => enemies.filter((e) => !e.dead
+    && Math.abs((e.baseY ?? e.root.position.y) - player.y) < 14),
+  damageEnemy: (e, dmg, knock) => damageEnemy(e, dmg, knock, 'fruit'),
+  pullEnemy: (e, tx, tz, amount) => pullEnemy(e, tx, tz, amount),
+  onCollect: (id) => grantFruit(id, false)
+});
+UI.openCreator();
+
+// ----------------------------------------------------------- character creator
+function applyCreatorDraft(draft, confirmed = false) {
+  if (!draft) return;
+  state.name = draft.name || "Käpt'n Sturm";
+  state.appearance = {
+    skin: draft.appearance?.skin ?? 0xc58a5d,
+    tunic: draft.appearance?.tunic ?? 0x274f66,
+    bandana: draft.appearance?.bandana ?? 0x9c3030,
+    hair: draft.appearance?.hair ?? 0x2e2927
+  };
+  state.weapon = WEAPONS[draft.weapon] ? draft.weapon : 'saber';
+  state.fightingStyle = FIGHTING_STYLES[draft.fightingStyle] ? draft.fightingStyle : 'swordsman';
+  if (hero?.userData?.equipment) {
+    hero.userData.equipment.setLook(state.appearance);
+    hero.userData.equipment.setWeapon(state.weapon);
+    hero.userData.equipment.setBlade(state.bladeTier);
+    hero.userData.equipment.setFruit(Boolean(state.hasFruit || state.devilFruit));
+  }
+  UI.updateHud();
+  if (confirmed) {
+    UI.showToast(`⚓ ${state.name} sticht mit ${weaponName()} in See – bereit für die 60-km-Welt!`, 3400);
+    updateQuestHud();
+  }
+}
+
+// --------------------------------------------------------------- fruit helpers
+function grantFruit(id, silent = false) {
+  const res = collectFruit(id);
+  if (!res) return null;
+  const { fruit, previous } = res;
+  state.hasFruit = state.hasFruit || false; // keep the old Kraftfrucht flag separate
+  hero.userData.equipment.setFruit(true);
+  if (!silent) {
+    const swap = previous && previous !== id
+      ? ` (ersetzt ${FRUITS[previous]?.name || previous})`
+      : '';
+    UI.showToast(`${fruit.icon} ${fruit.name} gegessen${swap}! ${fruit.flavor} · Q = ${fruit.skill.icon} ${fruit.skill.name}`, 4600);
+  }
+  UI.updateFruitHud(getFruitHud());
+  UI.updateHud();
+  return res;
+}
+
+function tryFruitSkill() {
+  if (UI.anyModalOpen() || deadPending) return;
+  const res = activateFruitSkill();
+  if (res.msg) UI.showToast(res.msg, res.ok ? 2300 : 1800);
+  UI.updateFruitHud(getFruitHud());
+}
 
 // ------------------------------------------------------------------- economy
 function buyItem(id) {
@@ -182,7 +307,7 @@ function buyItem(id) {
     state.maxHp += 25;
     state.hp = Math.min(state.maxHp, state.hp + 25);
     hero.userData.equipment.setFruit(true);
-    UI.showToast('🍈 Gummifrucht gegessen: +25 max. LP und +1 Schaden!', 3200);
+    UI.showToast('🍈 Kraftfrucht gegessen: +25 max. LP und +1 Schaden!', 3200);
   }
   UI.updateHud();
 }
@@ -218,9 +343,37 @@ function buildShip() {
   state.iron -= r.iron;
   state.wood -= r.wood;
   state.hasShip = true;
+  state.shipTier = 0;
+  state.shipMaxHp = 100;
+  state.shipHp = state.shipMaxHp;
   revealShip();
+  setShipTier(0);
   UI.showToast(`⛵ Die ${state.shipName} ist vom Stapel gelaufen! Sie liegt am Hafensteg vertäut.`, 3600);
   UI.updateHud();
+  updateCrewHudSafe();
+}
+
+function upgradeShip(tierStr) {
+  const tier = Number(tierStr);
+  const up = SHIP_UPGRADES.find((u) => u.tier === tier);
+  if (!up || !state.hasShip) return;
+  if (state.shipTier >= up.tier || state.shipTier !== up.tier - 1) return;
+  if (state.gold < up.gold || state.iron < up.iron || state.wood < up.wood) return;
+  state.gold -= up.gold;
+  state.iron -= up.iron;
+  state.wood -= up.wood;
+  state.shipTier = up.tier;
+  state.shipMaxHp = 100 + up.tier * 40;
+  state.shipHp = state.shipMaxHp;
+  setShipTier(up.tier);
+  UI.showToast(`${up.icon} ${up.name} verbaut! ${up.desc}`, 3400);
+  UI.updateHud();
+  updateCrewHudSafe();
+}
+
+function updateCrewHudSafe() {
+  UI.updateCrewHud(crewList());
+  UI.updateFruitHud(getFruitHud());
 }
 
 function markVisited(island, announce = true) {
@@ -232,7 +385,40 @@ function markVisited(island, announce = true) {
 // -------------------------------------------------------------------- combat
 function canEnemyWalk(x, z) {
   if (blockedAt(x, z, 0.42)) return false;
+  if (skyPlatformHeight(x, z) != null) return true;
   return surfaceAt(x, z) > WATER_Y + 0.2;
+}
+
+function pullEnemy(e, tx, tz, amount) {
+  if (!e || e.dead) return;
+  const dx = tx - e.x, dz = tz - e.z;
+  const len = Math.hypot(dx, dz) || 1;
+  const step = Math.min(amount, len);
+  if (step <= 0.01) return;
+  const nx = e.x + dx / len * step;
+  const nz = e.z + dz / len * step;
+  if (canEnemyWalk(nx, e.z)) e.x = nx;
+  if (canEnemyWalk(e.x, nz)) e.z = nz;
+}
+
+function damageEnemy(e, dmg, knock = 0, source = 'player') {
+  if (!e || e.dead) return false;
+  e.hp -= dmg;
+  e.hitFlash = 0.22;
+  e.aggro = true;
+  if (knock > 0) {
+    let dx = e.x - player.x;
+    let dz = e.z - player.z;
+    const len = Math.hypot(dx, dz) || 1;
+    if (len < 0.01) { dx = -Math.sin(player.rotY); dz = -Math.cos(player.rotY); }
+    const force = knock * (e.isBoss ? 0.3 : 1);
+    const nx = e.x + dx / len * force;
+    const nz = e.z + dz / len * force;
+    if (canEnemyWalk(nx, e.z)) e.x = nx;
+    if (canEnemyWalk(e.x, nz)) e.z = nz;
+  }
+  if (e.hp <= 0) killEnemy(e);
+  return true;
 }
 
 function killEnemy(e) {
@@ -240,6 +426,32 @@ function killEnemy(e) {
   e.deadT = 0;
   e.aggro = false;
   e.bar.visible = false;
+  if (e.aura) e.aura.visible = false;
+  if (e.isBoss) {
+    const spec = bossSpecById[e.bossId];
+    const res = markBossDefeated(e.bossId);
+    const gold = spec?.gold ?? 150;
+    const iron = spec?.iron ?? 0;
+    const wood = spec?.wood ?? 0;
+    const bounty = spec?.bounty ?? 200;
+    state.gold += gold;
+    state.iron += iron;
+    state.wood += wood;
+    state.bounty += bounty;
+    let msg = `☠️ ${e.name} besiegt! +${gold} 🪙 · +${bounty} Kopfgeld`;
+    if (iron) msg += ` · +${iron} ⛏️`;
+    if (wood) msg += ` · +${wood} 🪵`;
+    if (res.first) msg += ` · Quest „${res.quest.title}" erfüllt (+${res.rewardGold} 🪙)`;
+    if (spec?.dropFruit && FRUITS[spec.dropFruit]) {
+      const dropped = grantFruit(spec.dropFruit, true);
+      if (dropped) msg += ` · ${dropped.fruit.icon} ${dropped.fruit.name} erbeutet!`;
+    }
+    UI.showToast(msg, 5600);
+    UI.updateHud();
+    updateCrewHudSafe();
+    updateQuestHud();
+    return;
+  }
   const gold = 8 + (e.value % 7);
   state.gold += gold;
   state.bounty += 25;
@@ -253,7 +465,10 @@ function killEnemy(e) {
 }
 
 function performHit() {
-  const dmg = swordDamage();
+  const fm = getFruitModifiers();
+  const dmg = swordDamage() + fm.damageBonus;
+  const reach = attackReach();
+  const brawler = state.fightingStyle === 'brawler';
   const fx = -Math.sin(player.rotY);
   const fz = -Math.cos(player.rotY);
   let hit = false;
@@ -262,34 +477,51 @@ function performHit() {
     const dx = e.x - player.x;
     const dz = e.z - player.z;
     const dist = Math.hypot(dx, dz);
-    if (dist > 3.6) continue;
+    const maxRange = brawler ? Math.max(2.9, reach - 0.4) : reach;
+    if (dist > maxRange) continue;
     const dot = dist < 0.001 ? 1 : (dx * fx + dz * fz) / dist;
-    if (dot < -0.15 && dist > 1.7) continue;
+    if (!brawler && dot < -0.15 && dist > 1.7) continue;
     hit = true;
-    e.hp -= dmg;
-    e.hitFlash = 0.2;
-    e.aggro = true;
-    if (dist > 0.001) {
-      const nx = e.x + dx / dist * 0.85;
-      const nz = e.z + dz / dist * 0.85;
-      if (canEnemyWalk(nx, e.z)) e.x = nx;
-      if (canEnemyWalk(e.x, nz)) e.z = nz;
+    damageEnemy(e, dmg, brawler ? 1.8 : 0.85, 'melee');
+  }
+  if (state.fightingStyle === 'marksman') {
+    let extra = 0;
+    for (const e of enemies) {
+      if (e.dead) continue;
+      const dx = e.x - player.x;
+      const dz = e.z - player.z;
+      const dist = Math.hypot(dx, dz);
+      if (dist <= reach + 0.3 || dist > 22) continue;
+      const dot = dist < 0.001 ? 1 : (dx * fx + dz * fz) / dist;
+      if (dot < 0.55) continue;
+      damageEnemy(e, 2 + (state.bladeTier >= 1 ? 1 : 0), 0.15, 'marksman');
+      extra++;
+      if (extra >= 2) break;
     }
-    if (e.hp <= 0) killEnemy(e);
   }
   return hit;
 }
 
 function tryAttack() {
   if (UI.anyModalOpen() || player.attackCd > 0 || deadPending) return;
-  player.attackCd = 0.5;
+  if (ship.sailing) {
+    player.attackCd = 0.35;
+    const upgrades = SHIP_UPGRADES.find((u) => u.tier === state.shipTier);
+    const cm = crewModifiers();
+    const res = firePlayerCannons({ cannonBonus: cm.cannonBonus + (upgrades?.cannon || 0) });
+    if (res.fired) UI.showToast('💥 Breitseite abgefeuert!', 900);
+    else if (res.msg) UI.showToast(res.msg, 1300);
+    return;
+  }
+  player.attackCd = attackCooldown();
   player.swing = 0.34;
   // Freundliche Zielhilfe: drehe dich zum nächsten Gegner in Reichweite.
   let best = null, bestD = Infinity;
+  const assistRange = attackReach() + 0.6;
   for (const e of enemies) {
     if (e.dead) continue;
     const d = Math.hypot(e.x - player.x, e.z - player.z);
-    if (d < 3.5 && d < bestD) { best = e; bestD = d; }
+    if (d < assistRange && d < bestD) { best = e; bestD = d; }
   }
   if (best) player.rotY = Math.atan2(-(best.x - player.x), -(best.z - player.z));
   performHit();
@@ -297,7 +529,8 @@ function tryAttack() {
 
 function takeDamage(raw) {
   if (player.invuln > 0 || deadPending) return;
-  const dmg = Math.max(1, Math.round(raw * (1 - damageReduction())));
+  const fm = getFruitModifiers();
+  const dmg = Math.max(1, Math.round(raw * (1 - damageReduction()) * (fm.defenseMul ?? 1)));
   state.hp = Math.max(0, state.hp - dmg);
   player.invuln = 0.5;
   UI.flashHurt();
@@ -331,7 +564,7 @@ function openChest(chest) {
       if (deadPending) return;
       UI.openMenu(
         '🏴‍☠️ König der Piraten!',
-        'Alle sieben Schätze der 60-km-Welt sind geborgen. Die Meere feiern deinen Namen – erkunde weiter, handle, schmiede, segle und genieße den Rum!',
+        'Alle neun Schätze der 60-km-Welt sind geborgen. Die Meere feiern deinen Namen – erkunde weiter, stelle die Bosse, handle, schmiede, segle und genieße den Rum!',
         'WEITER ERKUNDEN'
       );
     }, 1000);
@@ -348,6 +581,15 @@ function performInteract() {
     boardShip();
   } else if (interaction.type === 'land') {
     landAt(interaction.target);
+  } else if (interaction.type === 'recruit') {
+    const spec = interaction.target;
+    const res = attemptRecruit(spec.id, { x: player.x, y: player.y, z: player.z });
+    if (res.msg) UI.showToast(res.msg, 3200);
+    UI.updateHud();
+    updateCrewHudSafe();
+    updateInteraction();
+  } else if (interaction.type === 'skyLift') {
+    useSkyLift(interaction.target);
   }
 }
 
@@ -410,7 +652,37 @@ function landAt(island) {
   hero.rotation.set(0, player.rotY, 0);
   markVisited(island, false);
   UI.updateHud();
+  updateQuestHud();
   UI.showToast(`⚓ Angelegt auf ${island.name} – ${island.biomeLabel}`, 3400);
+  updateInteraction();
+}
+
+function useSkyLift(to) {
+  const sturm = SKY_LIFT_STURM.island;
+  let x, z;
+  if (to === 'toSky') {
+    x = SKY.x;
+    z = SKY.z + 15.2;
+    markVisited(SKY_ISLAND, false);
+    UI.showToast('☁️ Der Himmelsaufzug trägt dich nach Wolkenhort – über den Wolken der Sturminsel!', 3800);
+  } else {
+    x = sturm.x + SKY_LIFT_STURM.lx + 4.6;
+    z = sturm.z + SKY_LIFT_STURM.lz + 3.2;
+    markVisited(sturm, false);
+    UI.showToast('⬇️ Der Aufzug bringt dich zurück auf die Sturminsel.', 2400);
+  }
+  ship.sailing = false;
+  insideBuilding = null;
+  player.x = x;
+  player.z = z;
+  player.y = groundY(x, z);
+  player.invuln = 1.1;
+  hero.position.set(player.x, player.y, player.z);
+  hero.rotation.set(0, player.rotY, 0);
+  updateCamera(0, true);
+  updateBuildingOcclusion();
+  UI.updateHud();
+  updateQuestHud();
   updateInteraction();
 }
 
@@ -429,6 +701,9 @@ const WORLD_LIMIT = 29400;
 
 function updateShipSailing(dt) {
   shoreMsgCd = Math.max(0, shoreMsgCd - dt);
+  patrolAlertCd = Math.max(0, patrolAlertCd - dt);
+  player.attackCd = Math.max(0, player.attackCd - dt);
+  player.swing = Math.max(0, player.swing - dt);
   let throttle = 0, steer = 0;
   if (keys.has('KeyW') || keys.has('ArrowUp')) throttle += 1;
   if (keys.has('KeyS') || keys.has('ArrowDown')) throttle -= 1;
@@ -437,7 +712,10 @@ function updateShipSailing(dt) {
   throttle = THREE.MathUtils.clamp(throttle - UI.joy.y, -1, 1);
   steer = THREE.MathUtils.clamp(steer + UI.joy.x, -1, 1);
 
-  const bonus = state.hasCompass ? 1.15 : 1;
+  const upgrade = SHIP_UPGRADES.find((u) => u.tier === state.shipTier);
+  const bonus = (state.hasCompass ? 1.15 : 1)
+    * (upgrade?.speed || 1)
+    * crewModifiers().shipSpeedMul;
   const maxSpeed = SHIP_MAX_SPEED * bonus;
   if (throttle > 0.05) ship.speed += SHIP_ACCEL * bonus * throttle * dt;
   else if (throttle < -0.05) ship.speed += SHIP_ACCEL * 0.7 * bonus * throttle * dt;
@@ -472,9 +750,9 @@ function updateShipSailing(dt) {
   player.x = ship.x;
   player.z = ship.z;
 
-  // First visit toast when the shore comes into view.
+  // First visit toast when the shore comes into view (navigator extends the range).
   const near = nearestIsland(ship.x, ship.z);
-  if (near.island && near.distance < 60 && !state.visited[near.island.id]) {
+  if (near.island && near.distance < crewModifiers().discoveryRadius && !state.visited[near.island.id]) {
     markVisited(near.island);
   }
 }
@@ -501,12 +779,23 @@ function handleResume() {
     state.hp = state.maxHp;
     state.gold = Math.max(0, state.gold - 20);
     state.tipsy = 0;
+    if (shipwrecked) {
+      shipwrecked = false;
+      resetShipToBerth();
+      state.shipHp = Math.max(35, Math.round(state.shipMaxHp * 0.5));
+      ship.sailing = false;
+      UI.setSailing(false);
+    }
     player.x = spawnPoint.x;
     player.z = spawnPoint.z;
     player.y = groundY(player.x, player.z);
     player.invuln = 1.2;
+    insideBuilding = null;
+    hero.position.set(player.x, player.y, player.z);
     for (const e of enemies) { e.aggro = false; }
+    updateCamera(0, true);
     UI.updateHud();
+    updateQuestHud();
     UI.showToast('Du wachst am Hafen von Windrufer auf. Kopf hoch, Pirat!', 2800);
   }
   UI.closeMenu();
@@ -515,6 +804,7 @@ function handleResume() {
 // -------------------------------------------------------------------- player
 function canWalk(x, z) {
   if (blockedAt(x, z, 0.55)) return false;
+  if (skyPlatformHeight(x, z) != null) return true;
   if (inHarborDock(x, z)) return true;
   return surfaceAt(x, z) > WATER_Y + 0.2;
 }
@@ -552,7 +842,12 @@ function updatePlayer(dt) {
     moveZ += -Math.sin(camYaw) * sway;
   }
   const moveLen = Math.hypot(moveX, moveZ);
-  const speed = 7.2 * (state.hasCompass ? 1.15 : 1) * (1 - wobble * 0.24);
+  const fruitMods = getFruitModifiers();
+  const speed = 7.2 * (state.hasCompass ? 1.15 : 1) * (1 - wobble * 0.24) * fruitMods.speedMul;
+  if (fruitMods.scaleMul) {
+    const targetScale = 0.82 * fruitMods.scaleMul;
+    hero.scale.setScalar(hero.scale.x + (targetScale - hero.scale.x) * Math.min(1, dt * 6));
+  }
   let moving = false;
 
   if (moveLen > 0.06) {
@@ -637,6 +932,7 @@ function updateEnemies(dt) {
       e.root.position.y = e.baseY - Math.max(0, e.deadT - 0.7) * 0.5;
       if (e.deadT > 1.7) e.root.visible = false;
       e.bar.visible = false;
+      if (e.aura) e.aura.visible = false;
       continue;
     }
     const dx = player.x - e.x;
@@ -645,23 +941,53 @@ function updateEnemies(dt) {
     e.atkCd = Math.max(0, e.atkCd - dt);
     e.hitFlash = Math.max(0, e.hitFlash - dt);
     e.swing = Math.max(0, e.swing - dt);
+    if (e.isBoss) {
+      e.slamCd = Math.max(0, (e.slamCd ?? 4.5) - dt);
+      e.slam = Math.max(0, (e.slam ?? 0) - dt);
+    }
 
-    if (!insideBuilding && dist < 11.5 && Math.abs(player.y - e.baseY) < 6.5) e.aggro = true;
-    if (insideBuilding || dist > 30) e.aggro = false;
+    const aggroRange = e.aggroRange ?? 11.5;
+    const verticalReach = e.isBoss ? 14 : 6.5;
+    if (!insideBuilding && !ship.sailing && dist < aggroRange && Math.abs(player.y - e.baseY) < verticalReach) e.aggro = true;
+    if (insideBuilding || ship.sailing || dist > (e.isBoss ? 46 : 30)) e.aggro = false;
 
     let moving = false;
     if (e.aggro) {
       e.rotY = Math.atan2(-dx, -dz);
-      if (dist > 2.15) {
-        const sp = 3.0 * dt;
+      const moveSpeed = e.moveSpeed ?? 3.0;
+      const stopDist = e.isBoss ? Math.max(2.3, (e.attackRange ?? 4.0) * 0.68) : 2.15;
+      // Boss area slam with visible golden aura telegraph.
+      if (e.isBoss && e.slam <= 0 && e.slamCd <= 0 && dist < 9.5 && dist > 2.6) {
+        e.slam = 0.9;
+        e.slamCd = Math.max(5.2, (e.interval ?? 1.35) * 4.2);
+      }
+      if (e.slam > 0) {
+        const prog = 1 - e.slam / 0.9;
+        if (e.aura) {
+          e.aura.visible = true;
+          e.aura.scale.setScalar(1.2 + prog * 3.4);
+          e.auraMat.opacity = 0.35 + prog * 0.5;
+        }
+        if (e.slam <= dt * 0.5 && !e.slamDone) {
+          e.slamDone = true;
+          if (!ship.sailing && Math.hypot(player.x - e.x, player.z - e.z) < 5.8) {
+            takeDamage(Math.round(e.damage * 1.2));
+          }
+        }
+      } else {
+        e.slamDone = false;
+      }
+      const slowed = e.slam > 0 ? 0.35 : 1;
+      if (dist > stopDist) {
+        const sp = moveSpeed * slowed * dt;
         const nx = e.x + dx / dist * sp;
         const nz = e.z + dz / dist * sp;
         if (canEnemyWalk(nx, e.z)) e.x = nx;
         if (canEnemyWalk(e.x, nz)) e.z = nz;
-        e.walkPhase += dt * 9.2;
+        e.walkPhase += dt * (e.isBoss ? 8.2 : 9.2);
         moving = true;
-      } else if (e.atkCd <= 0) {
-        e.atkCd = 1.25;
+      } else if (e.atkCd <= 0 && e.slam <= 0) {
+        e.atkCd = e.interval ?? 1.25;
         e.swing = 0.32;
         takeDamage(e.damage);
       }
@@ -670,7 +996,7 @@ function updateEnemies(dt) {
       const hz = e.homeZ - e.z;
       const hd = Math.hypot(hx, hz);
       if (hd > 0.4) {
-        const sp = 1.8 * dt;
+        const sp = (e.isBoss ? 2.4 : 1.8) * dt;
         const nx = e.x + hx / hd * sp;
         const nz = e.z + hz / hd * sp;
         if (canEnemyWalk(nx, e.z)) e.x = nx;
@@ -683,8 +1009,19 @@ function updateEnemies(dt) {
       }
     }
 
+    if (e.isBoss) {
+      if (e.aura) {
+        if (!(e.slam > 0)) {
+          e.aura.visible = e.aggro;
+          const pulse = 1 + Math.sin(elapsed * 3 + e.phase) * 0.12;
+          e.aura.scale.setScalar(pulse);
+          e.auraMat.opacity = 0.45;
+        }
+      }
+    }
+
     const oldY = e.baseY ?? e.root.position.y;
-    const gy = surfaceAt(e.x, e.z);
+    const gy = groundY(e.x, e.z);
     e.baseY = gy;
     e.root.position.set(e.x, e.root.position.y + (gy - oldY), e.z);
     if (e.root.position.y < gy - 3) e.root.position.y = gy;
@@ -707,7 +1044,7 @@ function updateEnemies(dt) {
     const showBar = e.aggro || e.hp < e.maxHp;
     e.bar.visible = showBar;
     if (showBar) {
-      e.bar.position.set(e.x, e.root.position.y + 4.75, e.z);
+      e.bar.position.set(e.x, e.root.position.y + (e.isBoss ? e.scale * 5.9 : 4.75), e.z);
       e.bar.quaternion.copy(camera.quaternion);
       const ratio = Math.max(0.001, Math.min(1, e.hp / e.maxHp));
       e.barFill.scale.x = ratio;
@@ -731,11 +1068,34 @@ function updateInteraction() {
     UI.setInteract(best ? best.prompt : null);
     return;
   }
+
+  const onSky = skyPlatformHeight(player.x, player.z) != null;
+  const sturm = SKY_LIFT_STURM.island;
+  const dLiftSturm = Math.hypot(
+    player.x - (sturm.x + SKY_LIFT_STURM.lx),
+    player.z - (sturm.z + SKY_LIFT_STURM.lz)
+  );
+  if (!onSky && dLiftSturm < 8.0) {
+    best = {
+      type: 'skyLift', target: 'toSky',
+      prompt: '☁️ Himmelsaufzug nach Wolkenhort', dist: dLiftSturm
+    };
+  }
+  if (onSky) {
+    const dLiftSky = Math.hypot(player.x - SKY_LIFT_RETURN.x, player.z - SKY_LIFT_RETURN.z);
+    if (dLiftSky < 6.5 && (!best || dLiftSky < best.dist)) {
+      best = {
+        type: 'skyLift', target: 'toSturm',
+        prompt: '⬇️ Himmelsaufzug zur Sturminsel', dist: dLiftSky
+      };
+    }
+  }
+
   if (insideBuilding) {
     for (const s of stations) {
       if (s.building !== insideBuilding) continue;
       const d = Math.hypot(s.x - player.x, s.z - player.z);
-      if (d < s.radius) {
+      if (d < s.radius && (!best || d < best.dist)) {
         best = { type: 'station', target: s, prompt: s.prompt, dist: d };
         break;
       }
@@ -744,16 +1104,20 @@ function updateInteraction() {
   for (const chest of chests) {
     if (chest.userData.open) continue;
     const d = Math.hypot(chest.position.x - player.x, chest.position.z - player.z);
-    if (d < 3.9 && (!best || d < best.dist)) {
+    const dy = Math.abs((chest.position.y + 0.8) - player.y);
+    if (d < 3.9 && dy < 4 && (!best || d < best.dist)) {
       best = { type: 'chest', target: chest, prompt: `🗝️ ${chest.userData.name} öffnen`, dist: d };
     }
   }
   if (state.hasShip && !ship.sailing) {
     const d = Math.hypot(ship.x - player.x, ship.z - player.z);
-    if (d < 25 && (!best || d < best.dist)) {
+    if (d < 25 && Math.abs(player.y - (ship.group?.position.y ?? 0)) < 10 && (!best || d < best.dist)) {
       best = { type: 'board', target: ship, prompt: `⛵ ${state.shipName} betreten`, dist: d };
     }
   }
+  const recruit = findRecruitTarget(player);
+  if (recruit && (!best || recruit.dist < best.dist)) best = recruit;
+
   interaction = best;
   UI.setInteract(best ? best.prompt : null);
 }
@@ -862,12 +1226,33 @@ function updateCompassTarget() {
   UI.updateCompass(angle, `${nearest.userData.name} · ${fmtDist(bestD)}${dir}${travel}`);
 }
 
+function updateQuestHud() {
+  let island = null;
+  if (ship.sailing) island = nearestIsland(ship.x, ship.z).island;
+  else if (skyPlatformHeight(player.x, player.z) != null) island = SKY_ISLAND;
+  else island = findIslandAt(player.x, player.z);
+  const quest = island ? questForIsland(island.id) : null;
+  if (!quest) {
+    UI.setQuestInfo(null);
+    return;
+  }
+  const done = bossDefeated(quest.bossId);
+  UI.setQuestInfo({
+    title: quest.title,
+    text: done
+      ? `✅ Erfüllt! ${quest.location} ist wieder frei – erkunde weiter oder segle zur nächsten Insel.`
+      : `☠️ ${quest.desc}`,
+    done
+  });
+}
+
 // ---------------------------------------------------------------------- input
 window.addEventListener('keydown', (e) => {
   const code = e.code;
   if (['Space', 'Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(code)) e.preventDefault();
 
   if (code === 'Escape') {
+    if (UI.creatorVisible()) return;
     if (UI.bagVisible()) { UI.hideBag(); return; }
     if (UI.serviceVisible()) { UI.closeService(); return; }
     if (UI.menuVisible()) {
@@ -876,7 +1261,7 @@ window.addEventListener('keydown', (e) => {
     }
     keys.clear();
     UI.resetJoy();
-    UI.openMenu('Pause', 'Die Meere warten. Erkunde die sieben Inseln, segle mit der MS Freiheit, handle, schmiede und suche alle Schätze.', 'WEITER SPIELEN');
+    UI.openMenu('Pause', 'Die Meere warten. Erkunde die neun Inseln, stelle die Bosse, segle mit der MS Freiheit, handle, schmiede und suche alle Schätze.', 'WEITER SPIELEN');
     return;
   }
   if (code === 'KeyB' || code === 'Tab') {
@@ -889,10 +1274,20 @@ window.addEventListener('keydown', (e) => {
   if (e.repeat) return;
   if (code === 'KeyE' || code === 'KeyF' || code === 'Enter') { performInteract(); return; }
   if (code === 'Space' || code === 'KeyJ') { tryAttack(); return; }
+  if (code === 'KeyQ') { tryFruitSkill(); return; }
+  if (code === 'KeyC') {
+    const next = cycleFruit();
+    if (next) {
+      UI.showToast(`${next.icon} ${next.name} aktiv · ${next.skill.icon} ${next.skill.name}`, 2200);
+      UI.updateFruitHud(getFruitHud());
+      UI.updateHud();
+    }
+    return;
+  }
   if (code === 'KeyP') {
     keys.clear();
     UI.resetJoy();
-    UI.openMenu('Pause', 'Die Meere warten. Erkunde die sieben Inseln, segle mit der MS Freiheit, handle, schmiede und suche alle Schätze.', 'WEITER SPIELEN');
+    UI.openMenu('Pause', 'Die Meere warten. Erkunde die neun Inseln, stelle die Bosse, segle mit der MS Freiheit, handle, schmiede und suche alle Schätze.', 'WEITER SPIELEN');
     return;
   }
   keys.add(code);
@@ -929,6 +1324,61 @@ window.addEventListener('resize', () => {
   renderer.setSize(innerWidth, innerHeight);
 });
 
+// -------------------------------------------------------- ship & naval hooks
+function handlePatrolSunk(patrol) {
+  if (!patrol) return;
+  state.gold += patrol.gold || 55;
+  state.bounty += patrol.bounty || 70;
+  state.iron += 1;
+  UI.showToast(`💥 ${patrol.name} versenkt! +${patrol.gold || 55} 🪙 · +${patrol.bounty || 70} Kopfgeld · +1 ⛏️ Erz`, 3600);
+  UI.updateHud();
+}
+
+function handlePatrolAlert(patrol) {
+  if (patrolAlertCd > 0) return;
+  patrolAlertCd = 7;
+  UI.showToast(`⚠️ ${patrol?.name || 'Feindliches Schiff'} nimmt die Verfolgung auf! ⚔ / Leertaste feuert deine Breitseite.`, 3000);
+}
+
+function damageShip(raw) {
+  if (!state.hasShip || deadPending || !ship.sailing) return;
+  const reduction = Math.min(0.5, state.shipTier * 0.1);
+  const dmg = Math.max(1, Math.round(raw * (1 - reduction)));
+  state.shipHp = Math.max(0, state.shipHp - dmg);
+  UI.flashHurt();
+  UI.updateShipHud(state.shipHp, state.shipMaxHp);
+  if (state.shipHp <= 0) sinkShip();
+}
+
+function sinkShip() {
+  if (shipwrecked || deadPending) return;
+  shipwrecked = true;
+  deadPending = true;
+  ship.sailing = false;
+  ship.speed = 0;
+  ship.turn = 0;
+  landZoom = zoomBase;
+  resetShipToBerth();
+  if (ship.group) ship.group.visible = true;
+  state.shipHp = Math.max(30, Math.round(state.shipMaxHp * 0.5));
+  UI.setSailing(false);
+  keys.clear();
+  UI.resetJoy();
+  UI.setInteract(null);
+  UI.openMenu(
+    '🌊 Schiffbruch!',
+    `Die ${state.shipName} wurde versenkt. Sie treibt halb reparaturbedürftig wieder am Hafensteg von Windrufer – du wachst am Hafen auf. Die Bergung kostet 20 Dublonen.`,
+    'AM HAFEN AUFWACHEN'
+  );
+}
+
+function repairShip(amount) {
+  if (!state.hasShip || amount <= 0) return;
+  if (state.shipHp < state.shipMaxHp) {
+    state.shipHp = Math.min(state.shipMaxHp, state.shipHp + amount);
+  }
+}
+
 // ------------------------------------------------------------------------ loop
 const clock = new THREE.Clock();
 
@@ -947,6 +1397,18 @@ function focusIsSnowy(focus) {
   return Boolean(iceIsland) && Math.hypot(focus.x - iceIsland.x, focus.z - iceIsland.z) < iceIsland.r * 1.35;
 }
 
+let lastCrewKey = '';
+let lastSeawaterWeak = false;
+
+function syncSeawater() {
+  const weak = Boolean(ship.sailing && state.devilFruit);
+  setSeawater(weak);
+  if (weak !== lastSeawaterWeak) {
+    lastSeawaterWeak = weak;
+    UI.updateFruitHud(getFruitHud());
+  }
+}
+
 function frame() {
   requestAnimationFrame(frame);
   const dt = Math.min(clock.getDelta(), 0.05);
@@ -957,13 +1419,36 @@ function frame() {
     if (ship.sailing) {
       updateShipSailing(dt);
       updateNpcs(dt, elapsed);
+      updateNaval(dt, elapsed, { sailing: true });
       updateInteraction();
     } else {
       updatePlayer(dt);
       updateEnemies(dt);
       updateNpcs(dt, elapsed);
+      updateNaval(dt, elapsed, { sailing: false });
       updateInteraction();
     }
+    if (state.hasShip && !ship.sailing && state.shipHp < state.shipMaxHp) {
+      repairShip(dt * 3);
+    }
+    syncSeawater();
+    const crewCtx = {
+      player,
+      insideBuilding,
+      patrols,
+      damageEnemy: (e, dmg, knock) => damageEnemy(e, dmg, knock, 'crew'),
+      damagePatrol: (pShip, dmg, src) => damagePatrol(pShip, dmg, src),
+      healPlayer: (amount) => {
+        state.hp = Math.min(state.maxHp, state.hp + amount);
+        UI.updateHud();
+      },
+      toast: (msg, ms) => UI.showToast(msg, ms),
+      repairShip: (amount) => repairShip(amount),
+      groundY: (x, z) => groundY(x, z),
+      canFollowerWalk: (x, z) => canWalk(x, z),
+      island: findIslandAt(player.x, player.z)
+    };
+    updateCrew(dt, elapsed, crewCtx);
   } else {
     UI.setInteract(null);
   }
@@ -971,6 +1456,9 @@ function frame() {
   const focus = ship.sailing
     ? { x: ship.x, y: 1.5, z: ship.z }
     : { x: player.x, y: player.y, z: player.z };
+  syncSeawater();
+  updateDevilFruits(dt, elapsed, focus, ship.sailing || modal);
+
   const env = updateWeather(dt, elapsed, focus, focusIsSnowy(focus) || Boolean(weatherState.forcedSnow));
   lastEnv = env;
   updateWorldFx(dt, elapsed, env, focus);
@@ -988,6 +1476,14 @@ function frame() {
   if (envHudTimer > 0.2) {
     envHudTimer = 0;
     UI.updateEnvironment(weatherState, getHourString());
+    UI.updateFruitHud(getFruitHud());
+    UI.updateShipHud(state.shipHp, state.shipMaxHp);
+    const crewKey = (state.crew || []).join(',');
+    if (crewKey !== lastCrewKey) {
+      lastCrewKey = crewKey;
+      UI.updateCrewHud(crewList());
+    }
+    updateQuestHud();
   }
 
   compassTimer += dt;
@@ -1005,26 +1501,67 @@ updateCamera(0, true);
 updateBuildingOcclusion();
 updateSun();
 updateInteraction();
+updateQuestHud();
+UI.updateFruitHud(getFruitHud());
+UI.updateShipHud(state.shipHp, state.shipMaxHp);
 UI.updateEnvironment(weatherState, getHourString());
 frame();
 
 // Kleine Diagnose-Schnittstelle (z. B. für Browser-Tests).
 window.__grandTides = {
   player, state, islands, buildings, stations, chests, enemies, npcs, colliders,
-  ship, weather: weatherState,
+  ship, weather: weatherState, patrols, SKY, SKY_ISLAND, SKY_LIFT_STURM, SKY_LIFT_RETURN,
+  bossSpecs: BOSSES, crewList, weaponName, bountyRank,
+  get crewPositions() { return getCrewPositions(); },
   get env() { return lastEnv; },
   get insideBuilding() { return insideBuilding; },
   get camYaw() { return camYaw; },
+  get interaction() { return interaction; },
+  get bosses() { return enemies.filter((e) => e.isBoss); },
+  get fruitHud() { return getFruitHud(); },
+  get fruitPickups() { return getFruitPickups(); },
   setCamYaw(v) { camYaw = v; },
-  teleport(x, z) { player.x = x; player.z = z; player.y = groundY(x, z); updateCamera(0, true); updateBuildingOcclusion(); },
-  teleportLocal(island, lx, lz) { this.teleport(island.x + lx, island.z + lz); },
+  teleport(x, z) {
+    ship.sailing = false;
+    UI.setSailing(false);
+    player.x = x; player.z = z; player.y = groundY(x, z);
+    hero.position.set(player.x, player.y, player.z);
+    updateCamera(0, true);
+    updateBuildingOcclusion();
+    updateInteraction();
+    updateQuestHud();
+  },
+  teleportLocal(island, lx, lz) {
+    const target = typeof island === 'string' ? islands.find((i) => i.id === island) : island;
+    if (target) this.teleport(target.x + lx, target.z + lz);
+  },
+  teleportSky(lx = 0, lz = 15) { this.teleport(SKY.x + lx, SKY.z + lz); },
   buildShip() { state.gold += SHIP_RECIPE.gold; state.iron += SHIP_RECIPE.iron; state.wood += SHIP_RECIPE.wood; buildShip(); },
+  upgradeShip(tier) { state.gold += 500; state.iron += 20; state.wood += 20; upgradeShip(tier); },
   boardShip() { boardShip(); },
-  landAt(islandId) { const island = islands.find((i) => i.id === islandId); if (island) landAt(island); },
+  landAt(islandId) {
+    const island = islandId === 'himmelsinsel' ? SKY_ISLAND : islands.find((i) => i.id === islandId);
+    if (island) landAt(island);
+  },
+  useSkyLift(to) { useSkyLift(to); },
+  grantFruit(id) { return grantFruit(id, false); },
+  openCreator() { UI.openCreator(); },
+  applyCreator(draft) { applyCreatorDraft(draft, true); UI.closeCreator(); },
+  recruit(crewId) { state.gold += 100; const res = attemptRecruit(crewId, { x: player.x, y: player.y, z: player.z }); updateCrewHudSafe(); return res; },
+  firePlayerCannons() { return firePlayerCannons({ cannonBonus: crewModifiers().cannonBonus }); },
+  simulateCrew(seconds) {
+    const ctx = {
+      player, insideBuilding: false, patrols,
+      damageEnemy: (e, dmg, knock) => damageEnemy(e, dmg, knock, 'crew'),
+      damagePatrol: (pShip, dmg, src) => damagePatrol(pShip, dmg, src),
+      healPlayer: (amount) => { state.hp = Math.min(state.maxHp, state.hp + amount); UI.updateHud(); },
+      toast: () => {}, repairShip: (amount) => repairShip(amount),
+      groundY: (x, z) => groundY(x, z), canFollowerWalk: (x, z) => canWalk(x, z),
+      island: findIslandAt(player.x, player.z)
+    };
+    const steps = Math.max(1, Math.round(seconds * 30));
+    for (let i = 0; i < steps; i++) updateCrew(1 / 30, elapsed + i / 30, ctx);
+  },
   setWeather, setTime,
   getHourString
 };
-
-setTimeout(() => {
-  UI.showToast('🏴‍☠️ Willkommen in Windrufer-Hafen! Folge dem Weg durch das Tor in die Stadt.', 3600);
-}, 500);

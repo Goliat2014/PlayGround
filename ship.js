@@ -30,7 +30,9 @@ export const ship = {
   turn: 0,
   wake: null,
   wakeMats: [],
-  scaffold: null
+  scaffold: null,
+  sailMats: [],
+  upgradeGroups: []
 };
 
 const lanternMat = uniqueMat({ color: 0xffe59a, roughness: 0.3, emissive: 0xffb545, emissiveIntensity: 1.65 });
@@ -66,6 +68,7 @@ function buildShipModel() {
 
   const sailTex = makeSailTexture();
   const sailMat = uniqueMat({ map: sailTex, roughness: 0.92, side: THREE.FrontSide });
+  ship.sailMats.push(sailMat);
   const sailN = new THREE.Mesh(new THREE.PlaneGeometry(8.25, 7.25), sailMat);
   sailN.position.set(0, 11.95, -1.55);
   sailN.rotation.y = Math.PI;
@@ -78,7 +81,9 @@ function buildShipModel() {
 
   addCylinder(group, mastMat, 0.16, 0.24, 13.4, 0, 8.45, 4.35, 8);
   addBox(group, mastMat, 6.2, 0.18, 0.18, 0, 11.55, 4.35);
-  const foreSail = new THREE.Mesh(new THREE.PlaneGeometry(5.7, 4.8), mat(0xeee4cd, 0.92));
+  const foreSailMat = uniqueMat({ color: 0xeee4cd, roughness: 0.92 });
+  ship.sailMats.push(foreSailMat);
+  const foreSail = new THREE.Mesh(new THREE.PlaneGeometry(5.7, 4.8), foreSailMat);
   foreSail.position.set(0, 8.95, 4.52);
   foreSail.rotation.y = Math.PI;
   foreSail.castShadow = true;
@@ -93,7 +98,60 @@ function buildShipModel() {
   }
   addCylinder(group, mat(0x7a5634, 0.9), 0.55, 0.7, 0.7, -2.05, 2.4, -3.4, 10);
   addCylinder(group, mat(0x7a5634, 0.9), 0.55, 0.7, 0.7, 2.05, 2.4, -3.4, 10);
+
+  // Ship upgrades (visible per purchased tier).
+  const gold = uniqueMat({ color: 0xe8bf55, roughness: 0.34, metalness: 0.45, emissive: 0x5a3a08, emissiveIntensity: 0.35 });
+  const iron = uniqueMat({ color: 0x4c565e, roughness: 0.45, metalness: 0.5 });
+  const tier1 = new THREE.Group();
+  group.add(tier1);
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 4; i++) {
+      addBox(tier1, iron, 0.22, 1.15, 2.3, side * 2.66, 0.95, -3.9 + i * 2.55);
+      addBox(tier1, gold, 0.16, 0.16, 2.3, side * 2.7, 1.5, -3.9 + i * 2.55);
+    }
+  }
+  const tier2 = new THREE.Group();
+  group.add(tier2);
+  addBox(tier2, gold, 8.35, 0.24, 0.2, 0, 15.68, -1.2);
+  addBox(tier2, gold, 5.78, 0.2, 0.16, 0, 11.58, 4.35);
+  for (const side of [-1, 1]) {
+    addBox(tier2, mat(0xb5362f, 0.9), 0.16, 4.6, 2.4, side * 2.7, 6.8, 6.2);
+  }
+  addBox(tier2, mat(0xb5362f, 0.9), 0.2, 1.55, 3.4, 0, 21.1, -1.2, false);
+  const tier3 = new THREE.Group();
+  group.add(tier3);
+  const crown = addCylinder(tier3, gold, 0.62, 0.82, 0.72, 0, 17.95, -1.2, 12);
+  crown.castShadow = true;
+  for (let i = 0; i < 4; i++) {
+    const a = i / 4 * Math.PI * 2;
+    addBox(tier3, gold, 0.16, 1.1, 0.16, Math.cos(a) * 0.52, 18.75, -1.2 + Math.sin(a) * 0.52);
+  }
+  const figure = mesh(new THREE.ConeGeometry(0.62, 2.4, 8), gold, tier3);
+  figure.position.set(0, 1.9, 12.6);
+  figure.rotation.x = Math.PI / 2.2;
+  addBox(tier3, gold, 5.6, 0.22, 0.22, 0, 2.05, 11.4);
+  ship.upgradeGroups = [tier1, tier2, tier3];
+  for (const g of ship.upgradeGroups) g.visible = false;
   return group;
+}
+
+export function setShipTier(tier = 0) {
+  const t = Math.max(0, Math.min(3, tier | 0));
+  for (let i = 0; i < ship.upgradeGroups.length; i++) {
+    ship.upgradeGroups[i].visible = i < t;
+  }
+  for (const m of ship.sailMats) {
+    if (!m) continue;
+    m.color.setHex(t >= 2 ? 0xfff0c4 : 0xffffff);
+    if (t >= 3) {
+      m.emissive?.setHex(0x6b4a12);
+      if (m.emissiveIntensity != null) m.emissiveIntensity = 0.28;
+    } else if (m.emissive) {
+      m.emissive.setHex(0x000000);
+      m.emissiveIntensity = 0;
+    }
+    m.needsUpdate = true;
+  }
 }
 
 function buildScaffold() {
