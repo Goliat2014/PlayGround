@@ -31,7 +31,22 @@ export const state = {
   devilFruit: null,
   fruitsFound: {},
   bosses: {},
-  questsDone: []
+  questsDone: [],
+  // --- Survival-Modus & Bauen ---
+  placedBuilds: 0,
+  survival: {
+    active: false,
+    wave: 0,
+    score: 0,
+    time: 0,
+    kills: 0,
+    hunger: 100,
+    thirst: 100,
+    nextWaveIn: 6,
+    inWave: false,
+    bestWave: 0,
+    bestScore: 0
+  }
 };
 
 export const WEAPONS = {
@@ -80,8 +95,8 @@ export const ARMORS = [
 
 export const SHOP_ITEMS = [
   {
-    id: 'proviant', icon: '🍖', name: 'Proviantpaket', price: 20,
-    desc: 'Herzhaftes Brot und Fleisch. Heilt sofort 40 Lebenspunkte.'
+    id: 'proviant', icon: '🍖', name: 'Proviantpaket', price: 20, heal: 40, food: 35, drink: 10,
+    desc: 'Herzhaftes Brot und Fleisch. Heilt sofort 40 LP und stillt Hunger & Durst.'
   },
   {
     id: 'erz', icon: '⛏️', name: 'Eisenerz', price: 25,
@@ -102,6 +117,59 @@ export const SHOP_ITEMS = [
   {
     id: 'frucht', icon: '🍈', name: 'Kraftfrucht', price: 180, once: 'hasFruit',
     desc: 'Saftige Riesenbeere: +25 max. LP und +1 Schaden bei jedem Hieb.'
+  },
+  {
+    id: 'holzbundle', icon: '🪵', name: 'Bauholz-Bündel (5×)', price: 60,
+    desc: 'Fünf Planken für Bauwerke und Werft. Spart 10 Dublonen gegenüber dem Einzelkauf.'
+  },
+  {
+    id: 'erzbundle', icon: '⛏️', name: 'Eisenerz-Bündel (3×)', price: 65,
+    desc: 'Drei Mal Eisenerz für Schmiede, Werft und Kanonentürme. Spart 10 Dublonen.'
+  },
+  {
+    id: 'elixier', icon: '🧪', name: 'Seemanns-Elixier', price: 45, heal: 70, drink: 20,
+    desc: 'Ein herber Sud, der sofort 70 Lebenspunkte wiederherstellt und den Durst löscht.'
+  }
+];
+
+// Sell values at merchants for surplus building materials.
+export const SELL_ITEMS = [
+  { id: 'holz', icon: '🪵', name: 'Bauholz verkaufen', resource: 'wood', label: 'Bauholz', price: 7 },
+  { id: 'erz', icon: '⛏️', name: 'Eisenerz verkaufen', resource: 'iron', label: 'Eisenerz', price: 12 }
+];
+
+// Bordbasar: bequeme Notversorgung aus dem Bau-Menü, mit kleinem Lieferaufschlag.
+export const BORD_ITEMS = [
+  { id: 'proviant', icon: '🍖', name: 'Proviantpaket', price: 24, heal: 45, food: 40, drink: 12, desc: 'Heilt sofort 45 LP und stillt Hunger sowie Durst – per Kurier geliefert.' },
+  { id: 'holz', icon: '🪵', name: 'Bauholz', price: 17, wood: 1, desc: '+1 Bauholz für dein Bau-Menü.' },
+  { id: 'erz', icon: '⛏️', name: 'Eisenerz', price: 30, iron: 1, desc: '+1 Eisenerz für Schmiede und Kanonentürme.' },
+  { id: 'rum', icon: '🥃', name: 'Rum aus dem Fass', price: 18, heal: 20, tipsy: 28, food: 15, drink: 25, desc: 'Heilt 20 LP, löscht Durst und hebt die Laune.' },
+  { id: 'grog', icon: '🍹', name: 'Heißer Grog', price: 30, heal: 35, tipsy: 16, food: 20, drink: 30, desc: 'Heilt 35 LP, wärmt die Knochen und stillt den Durst.' },
+  { id: 'festmahl', icon: '🍗', name: 'Festmahl des Kapitäns', price: 54, heal: 999, tipsy: 8, food: 100, drink: 60, desc: 'Füllt deine Lebenspunkte komplett auf und sättigt für lange Wellen.' }
+];
+
+// In-game construction menu (Bau-Menü). Structures are placed in front of the player.
+export const BUILD_LIMIT = 16;
+export const BUILDABLES = [
+  {
+    id: 'campfire', icon: '🔥', name: 'Lagerfeuer', gold: 10, wood: 2, iron: 0,
+    heal: 4, radius: 5.5,
+    desc: 'Wärmt und heilt dich in der Nähe langsam (4 LP/s). Ideal zwischen den Wellen.'
+  },
+  {
+    id: 'barricade', icon: '🪵', name: 'Palisaden-Barrikade', gold: 15, wood: 3, iron: 1,
+    colliderW: 2.9, colliderD: 0.85,
+    desc: 'Stabile Holzsperre, die Angreifer aufhält und Engpässe sichert.'
+  },
+  {
+    id: 'lazarett', icon: '⛺', name: 'Feldlazarett', gold: 35, wood: 3, iron: 2,
+    heal: 9, radius: 6.5,
+    desc: 'Heilt dich im Umkreis von 6,5 m deutlich schneller (9 LP/s).'
+  },
+  {
+    id: 'turret', icon: '💥', name: 'Kanonenturm', gold: 45, wood: 4, iron: 3,
+    damage: 8, range: 20, cooldown: 1.1,
+    desc: 'Automatischer Wachturm: beschießt Gegner im Umkreis von 20 m (8 Schaden).'
   }
 ];
 
@@ -144,16 +212,16 @@ export const RECIPES = [
 
 export const DRINKS = [
   {
-    id: 'rum', icon: '🥃', name: 'Rum aus dem Fass', price: 15, heal: 20, tipsy: 28,
-    desc: 'Heilt 20 LP und macht ordentlich Laune.'
+    id: 'rum', icon: '🥃', name: 'Rum aus dem Fass', price: 15, heal: 20, tipsy: 28, food: 15, drink: 25,
+    desc: 'Heilt 20 LP, stillt Hunger & Durst und macht ordentlich Laune.'
   },
   {
-    id: 'grog', icon: '🍹', name: 'Heißer Grog', price: 25, heal: 35, tipsy: 16,
-    desc: 'Heilt 35 LP und wärmt die Knochen.'
+    id: 'grog', icon: '🍹', name: 'Heißer Grog', price: 25, heal: 35, tipsy: 16, food: 20, drink: 30,
+    desc: 'Heilt 35 LP, wärmt die Knochen und stillt den Durst.'
   },
   {
-    id: 'festmahl', icon: '🍗', name: 'Festmahl des Kapitäns', price: 45, heal: 999, tipsy: 8,
-    desc: 'Füllt deine Lebenspunkte komplett auf.'
+    id: 'festmahl', icon: '🍗', name: 'Festmahl des Kapitäns', price: 45, heal: 999, tipsy: 8, food: 100, drink: 60,
+    desc: 'Füllt deine Lebenspunkte komplett auf und sättigt für lange Wellen.'
   }
 ];
 
