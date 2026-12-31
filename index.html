@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#080e17">
+<title>NEON SKY — Feuerwerkssimulator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;500;600;700;800;900&family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="game">
+<canvas id="world" aria-label="3D Feuerwerksspielwelt"></canvas>
+<div class="vignette"></div><div class="grain"></div>
+<header class="topbar">
+  <a class="brand" href="#" aria-label="Neon Sky Startseite"><span class="brand-mark">✳</span><span>NEON<span class="brand-light">SKY</span></span><i>OPEN AIR SIMULATOR</i></a>
+  <div class="top-center"><span class="live-dot"></span><span>FREIES SPIEL</span><span class="divider"></span><span id="clock">22:48</span><span class="weather-icon">☾</span><span class="weather">KLARE NACHT</span></div>
+  <div class="top-actions"><button class="icon-btn sound-btn" id="soundBtn" title="Ton umschalten">♫</button><button class="icon-btn" id="helpBtn" title="Steuerung">?</button><button class="avatar">M</button></div>
+</header>
+<aside class="left-panel panel">
+  <div class="eyebrow"><span class="eyebrow-line"></span> DEIN ABSCHUSSBEREICH</div>
+  <h1>Mach die Nacht<br><span>unvergesslich.</span></h1>
+  <p class="intro">Dein Himmel. Deine Show. Zünde an und schau nach oben.</p>
+  <div class="stat-row"><div class="stat"><span class="stat-label">IM INVENTAR</span><strong>10.000</strong><small>ARTIKEL VERFÜGBAR</small></div><div class="stat-separator"></div><div class="stat"><span class="stat-label">DEINE SHOW</span><strong id="launchedCount">00</strong><small>GEZÜNDET</small></div></div>
+  <div class="section-head"><span>JETZT AUSGEWÄHLT</span><button id="browseBtn" class="text-btn">KATALOG <span>↗</span></button></div>
+  <div class="selected-card"><div id="productArt" class="product-art"><span>✳</span><b>F3</b></div><div class="selected-copy"><div class="product-brand" id="productBrand">WECO <span class="verified">✓</span></div><div class="product-name" id="productName">Sky Symphony</div><div class="product-meta"><span id="productType">BATTERIE · 100 SCHUSS</span><span class="power">●●●●○</span></div></div><button id="changeProduct" class="change-product" title="Produkt wechseln">⌄</button></div>
+  <div class="launch-controls"><button class="launch-button" id="launchBtn"><span class="launch-icon">↗</span><span><strong>JETZT ZÜNDEN</strong><small id="launchHint">KLICK ODER LEERTASTE</small></span><kbd>SPACE</kbd></button><button class="quick-launch" id="randomBtn" title="Zufälliges Feuerwerk">⤨</button></div>
+  <div class="hint-row"><span class="hint-icon">⌖</span><span>Auf den Himmel zielen für deinen Abschuss</span></div>
+</aside>
+<aside class="right-stack">
+  <div class="location-card panel"><div class="location-title"><span class="pin">⌖</span><div><span class="eyebrow">DEIN STANDORT</span><strong>Wiesenpark <span>·</span> Deutschland</strong></div><button id="mapBtn" class="mini-btn" title="Karte">⌗</button></div><div class="location-footer"><span>FREIES GELÄNDE</span><span class="coords">52°31′ N&nbsp; 13°24′ E</span></div></div>
+  <div class="minimap panel"><canvas id="mapCanvas" width="190" height="130"></canvas><div class="map-label">WIESENPARK <span>LIVE</span></div></div>
+  <div class="session-card panel"><div><span class="eyebrow">SHOW-DAUER</span><strong id="duration">00:00</strong></div><div class="session-divider"></div><div><span class="eyebrow">HIMMEL</span><strong class="sky-status"><i></i> BEREIT</strong></div></div>
+</aside>
+<div class="aim-reticle"><span></span><i></i></div>
+<div class="toast" id="toast"></div>
+<div class="bottom-bar"><div class="move-hint"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span>BEWEGEN</span><i></i><span class="mouse-icon">⌁</span><span>KAMERA DREHEN</span></div><div class="bottom-center"><span class="sound-wave">▂▅▃▆</span> DEIN MOMENT, DEIN HIMMEL</div><button id="catalogShortcut" class="catalog-shortcut">✳ <span>10.000 FEUERWERKE</span><b>ÖFFNEN&nbsp; ↗</b></button></div>
+<section class="catalog-overlay" id="catalogOverlay" aria-hidden="true"><div class="catalog-backdrop" id="catalogBackdrop"></div><div class="catalog-drawer"><div class="drawer-top"><div><div class="eyebrow"><span class="eyebrow-line"></span> DAS SORTIMENT</div><h2>Feuer frei<span>.</span></h2></div><button class="close-btn" id="closeCatalog" aria-label="Schließen">×</button></div><p class="drawer-sub">10.000 Artikel. Eine unvergessliche Nacht.</p>
+<div class="search-wrap"><span>⌕</span><input id="searchInput" type="search" placeholder="Marke, Feuerwerk oder Effekt suchen …" autocomplete="off"><kbd>/</kbd></div>
+<div class="category-row" id="categories"><button class="category active" data-cat="Alle">Alle <small>10.000</small></button><button class="category" data-cat="Batterien">Batterien</button><button class="category" data-cat="Raketen">Raketen</button><button class="category" data-cat="Fontänen">Fontänen</button><button class="category" data-cat="Böller">Böller</button></div>
+<div class="catalog-meta"><span id="resultCount">10.000 ARTIKEL</span><select id="sortSelect" aria-label="Sortieren"><option value="popular">Beliebtheit</option><option value="name">Name A–Z</option><option value="power">Effektstärke</option></select></div>
+<div class="product-list" id="productList"></div><div class="catalog-footer"><span>Offene Spielwelt · rein virtuell</span><span>Marken &amp; Namen dienen der Simulation</span></div></div></section>
+<section class="help-overlay" id="helpOverlay" aria-hidden="true"><div class="help-card panel"><button class="close-btn" id="closeHelp">×</button><div class="eyebrow">KURZ &amp; KNAPP</div><h2>So geht's<span>.</span></h2><div class="help-list"><div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span>Durch den Wiesenpark bewegen</span></div><div><span class="mouse-icon">⌁</span><span>Maus ziehen, um die Kamera zu drehen</span></div><div><kbd>LEERTASTE</kbd><span>Ausgewähltes Feuerwerk zünden</span></div><div><kbd>KLICK</kbd><span>Auf den Himmel zielen &amp; direkt zünden</span></div><div><kbd>/</kbd><span>Sortiment durchsuchen</span></div></div><button class="launch-button help-done" id="helpDone"><span>ALLES KLAR</span><span>LOS GEHT'S&nbsp; ↗</span></button></div></section>
+</main>
+<script src="game.js"></script>
+</body></html>
