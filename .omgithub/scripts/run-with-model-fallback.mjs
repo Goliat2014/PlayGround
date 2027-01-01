@@ -1,3 +1,5 @@
+import { beginDeepSeek } from './deepseek-attempt.mjs'
+import { activityRecorder } from './runner-watch.mjs'
 import { createV2Client, finishedV2Message } from './opencode-v2-api.mjs'
 import { collectSessionStats, finishStats } from './opencode-stats.mjs'
 import { spawn, spawnSync } from 'node:child_process'
@@ -230,6 +232,7 @@ export async function runModels({ binary, port, promptFile, logFile, exitFile, s
   const queue = candidates
   const routeList = Array.isArray(routes) ? routes : queue.map(() => 'direct')
   let sessionID = env.RESUME_SESSION_ID || '', child, interrupted = false, code = 1
+  const recordActivity = activityRecorder(directory, 'cli')
   const attempts = []
   // A spent free-model quota belongs to one egress: later rows with the same model and route
   // are pointless, while the same model behind WARP is a different egress and still gets a turn.
@@ -260,11 +263,12 @@ export async function runModels({ binary, port, promptFile, logFile, exitFile, s
         continue
       }
       const started = Date.now()
+      const measure = beginDeepSeek({ directory, env, model, started, warpStarted })
       writeFileSync(join(directory, 'main-model'), model + '\n')
       void pingHeartbeat(env)
       appendFileSync(logFile, `[model-fallback] Trying ${model}\n`)
       const fd = openSync(logFile, 'a')
-      let failure, observedSession = false, pending = { out: '', err: '' }
+      let failure, spawned = false, observedSession = false, pending = { out: '', err: '' }
       const inspect = (name, chunk, finish = false) => {
         pending[name] += chunk
         const lines = pending[name].split('\n'); pending[name] = finish ? '' : lines.pop()
@@ -273,6 +277,7 @@ export async function runModels({ binary, port, promptFile, logFile, exitFile, s
             const row = JSON.parse(line)
             if (/^ses_[A-Za-z0-9]+$/.test(row.sessionID || '')) { sessionID = row.sessionID; observedSession = true }
             if (row.type === 'error') failure = row.error
+            recordActivity(row, sessionID)
           } catch {}
         }
         if (pending[name].length > 1024 * 1024) pending[name] = ''
@@ -280,11 +285,13 @@ export async function runModels({ binary, port, promptFile, logFile, exitFile, s
       try {
         code = await new Promise(resolve => {
           child = spawn(binary, ['run', ...(sessionID ? ['--session', sessionID] : []), '--auto', '--server', `http://127.0.0.1:${port}`, '--model', model, '--format', 'json', prompt], { cwd: env.PROJECT_DIR, env, stdio: ['ignore', 'pipe', 'pipe'] })
+          child.once('spawn', () => { spawned = true })
           for (const [name, stream] of [['out', child.stdout], ['err', child.stderr]]) stream.on('data', chunk => { writeSync(fd, chunk); inspect(name, chunk.toString()) })
           child.on('error', () => resolve(1))
           child.on('close', (status, signal) => { inspect('out', '', true); inspect('err', '', true); resolve(signal ? 128 + (signal === 'SIGINT' ? 2 : 15) : status ?? 1) })
         })
       } finally { closeSync(fd); child = null }
+      if (!spawned) break
       const cliCode = code
       const terminal = observedSession && !interrupted && cliCode < 128 ? await terminalAttemptOutcome({ api, sessionID, started }) : null
       const outcome = terminal?.outcome
@@ -296,7 +303,8 @@ export async function runModels({ binary, port, promptFile, logFile, exitFile, s
       }
       else if (outcome === 'failed' || outcome === 'interrupted' || code === 0 && (failure || api)) code = 1
       const retryable = outcome !== 'interrupted' && (retryableProviderError(failure) || fusionFallbackError(model, failure))
-      attempts.push({ model, cli_code: cliCode, outcome: outcome || 'unverified', code, retryable, error_class: code === 0 ? null : attemptErrorClass(failure) || (outcome === 'interrupted' ? null : 'other'), duration_ms: Date.now() - started })
+      const telemetry = measure?.(observedSession ? sessionID : '', failure)
+      attempts.push({ model, ...telemetry, cli_code: cliCode, outcome: outcome || 'unverified', code, retryable, error_class: code === 0 ? null : attemptErrorClass(failure) || (outcome === 'interrupted' ? null : 'other'), duration_ms: Date.now() - started })
       // Free-model quota is per egress block; Fusion is a separate credential and keeps its rows.
       if (code !== 0 && !interrupted && model !== fusionModel && attemptErrorClass(failure) === 'free-limit') { spentEgress.add(egress); spentModels.add(model) }
       writeFileSync(join(directory, 'model-attempts.json'), JSON.stringify(attempts))
