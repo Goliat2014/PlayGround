@@ -1,3 +1,4 @@
+import { saveFirebase } from './firebase-project.mjs'
 import { normalizeV2Version, validateV2Session } from './opencode-v2-api.mjs'
 import { isDeepStrictEqual } from 'node:util'
 import { execFileSync } from 'node:child_process'
@@ -192,6 +193,7 @@ export function saveCheckpoint({ interrupted = false } = {}) {
   if (env.OMGITHUB_ACCOUNT_AUTH_FILE && existsSync(env.OMGITHUB_ACCOUNT_AUTH_FILE)) secrets.push(...leaves(JSON.parse(readFileSync(env.OMGITHUB_ACCOUNT_AUTH_FILE, 'utf8'))))
   const session = portableSession(redactSession(exportSession(binary, sessionId, project, env.RUNNER_TEMP, version), secrets))
   writeFileSync(join(directory, 'log-session-export.json'), JSON.stringify(session), { mode: 0o600 })
+  if (env.OMGITHUB_STORAGE === 'firebase') return saveFirebase(directory, project, session, version)
   const issue = Number(env.TRIGGER_ISSUE_NUMBER), run = Number(env.GITHUB_RUN_ID)
   const branch = `opencode-checkpoints/${issue}`
   const source = { source_repository: env.GITHUB_REPOSITORY, source_issue: issue }

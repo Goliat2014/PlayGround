@@ -622,6 +622,8 @@ jobs:
           key: frp-0.71.1-${{ runner.os }}-${{ runner.arch }}-${{ github.workflow_sha }}
       - name: Start OpenCode web UI and Cloudflare tunnel
         id: opencode_web
+        env:
+          GH_TOKEN: ${{ github.token }}
         if: env.SSH_ONLY_REQUEST != 'true'
         shell: bash
         working-directory: ${{ env.PROJECT_DIR }}
@@ -810,7 +812,6 @@ jobs:
           esac
           /usr/bin/time -p bash "$RUNTIME_DIR/scripts/download-frp.sh" "$FRP_VERSION" "$FRP_ASSET" "$OPENCODE_WEB_DIR" "$RUNNER_TEMP/frp-cache"
           export OPENCODE_CONTROL_PORT OPENCODE_WEB_PORT
-          export GH_TOKEN='${{ github.token }}'
           nohup node "$RUNTIME_DIR/scripts/session-lifecycle.mjs" > "$OPENCODE_WEB_DIR/lifecycle.log" 2>&1 &
           printf '%s\n' "$!" > "$OPENCODE_WEB_DIR/lifecycle.pid"
           /usr/bin/time -p node "$RUNTIME_DIR/scripts/worker-tunnel.mjs" start
@@ -871,7 +872,7 @@ jobs:
               return;
             }
             const { parseIssueRequest } = await import(`${process.env.RUNTIME_DIR}/scripts/issue-request.mjs`);
-            const { modelList } = parseIssueRequest(issueResponse.data);
+            let { modelList } = parseIssueRequest(issueResponse.data);
             const { resolveRunModels } = await import(`${process.env.RUNTIME_DIR}/scripts/run-with-model-fallback.mjs`);
             const fusionEnabled = /^[a-f0-9]{40}$/.test(String(process.env.FUSION_PLUGIN_COMMIT || ''));
             let live = null;

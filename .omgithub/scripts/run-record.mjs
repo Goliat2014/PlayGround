@@ -14,7 +14,7 @@ export async function registerRun(env, state, check) {
     state: state || (session && web ? 'live' : 'starting'), session_id: session,
     urls: { opencode: session && web ? `${web}/omgithub/chat` : '',
       files: read('files-url'), preview,
-      branch: `https://github.com/${env.GITHUB_REPOSITORY}/tree/opencode-checkpoints/${env.TRIGGER_ISSUE_NUMBER}` } }
+      branch: env.OMGITHUB_STORAGE === 'firebase' ? '' : `https://github.com/${env.GITHUB_REPOSITORY}/tree/opencode-checkpoints/${env.TRIGGER_ISSUE_NUMBER}` } }
   Object.assign(body, buildStats(directory))
   if (read('checkpoint-state.json')) body.checkpoint_saved = true
   const resume = read('resume-status.json')

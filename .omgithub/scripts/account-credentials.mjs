@@ -53,7 +53,7 @@ export function createCredentialClient({ env = process.env, request = fetch, mas
     const identity = await request(url, { headers: { authorization: `Bearer ${env.ACTIONS_ID_TOKEN_REQUEST_TOKEN}` }, signal: AbortSignal.timeout(15000) })
     if (!identity.ok) throw new Error(`Workflow identity HTTP ${identity.status}`)
     const { value } = await identity.json()
-    const response = await request(`${origin}/api/github/${env.GITHUB_REPOSITORY}/issues/${env.TRIGGER_ISSUE_NUMBER}/credentials`, {
+    const response = await request(env.OMGITHUB_STORAGE === 'firebase' ? `${origin}/api/colab/runs/${env.GITHUB_RUN_ID}/credentials` : `${origin}/api/github/${env.GITHUB_REPOSITORY}/issues/${env.TRIGGER_ISSUE_NUMBER}/credentials`, {
       method: 'POST', headers: { authorization: `Bearer ${value}`, 'content-type': 'application/json' },
       body: JSON.stringify({ run: env.GITHUB_RUN_ID, attempt: env.GITHUB_RUN_ATTEMPT, ...body }), signal: AbortSignal.timeout(15000)
     })

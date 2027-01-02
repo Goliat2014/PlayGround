@@ -1,3 +1,4 @@
+import { publishFirebase } from './firebase-project.mjs'
 import { commitBuild } from './git-build.mjs'
 import { createV2Client } from './opencode-v2-api.mjs'
 import { mkdirSync, readdirSync, readFileSync, writeFileSync, rmSync } from 'node:fs'
@@ -45,7 +46,7 @@ try {
   const marker = join(env.OPENCODE_WEB_DIR, 'live-preview-url')
   let advertised = ''
   try { advertised = readFileSync(marker, 'utf8') } catch {}
-  if (advertised !== env.APP_URL) {
+  if (env.OMGITHUB_STORAGE !== 'firebase' && advertised !== env.APP_URL) {
     await child('gh', ['api', `repos/${env.GITHUB_REPOSITORY}/issues/${env.TRIGGER_ISSUE_NUMBER}/comments`, '-f', `body=Preview ready.\n\n${projectLinks.projectLink(env)}`], { signal: controller.signal })
     writeFileSync(marker, env.APP_URL)
   }
@@ -53,6 +54,9 @@ try {
   if (!['final-desktop.png', 'final-mobile.png'].every(name => screenshots.includes(name))) throw new Error('Capture produced no screenshots')
   const output = JSON.parse(readFileSync(join(env.OPENCODE_WEB_DIR, 'deployment-output.json'), 'utf8'))
   const deployDirectory = validateDeploymentOutput(project, output)
+  if (env.OMGITHUB_STORAGE === 'firebase') {
+    await publishFirebase(env, deployDirectory, evidence, controller.signal)
+  } else {
   const build = commitBuild({ root: env.GITHUB_WORKSPACE, directory: deployDirectory, temporary: env.RUNNER_TEMP,
     repository: env.GITHUB_REPOSITORY, issue: env.TRIGGER_ISSUE_NUMBER, run: env.GITHUB_RUN_ID, attempt: env.GITHUB_RUN_ATTEMPT || '1',
     generation: env.DEPLOYMENT_GENERATION, sourceCommit: env.CHECKPOINT_COMMIT })
@@ -101,6 +105,7 @@ try {
     writeFileSync(join(env.OPENCODE_WEB_DIR, 'deployment-result.json'), JSON.stringify({ ...deployed, generation: env.DEPLOYMENT_GENERATION, sync: 'failed', sync_error: error.message }))
   }
   if (JSON.parse(readFileSync(join(env.OPENCODE_WEB_DIR, 'deployment-result.json'), 'utf8')).sync === 'ready') rmSync(evidence, { recursive: true, force: true })
+  }
 } finally {
   await abort().catch(error => console.error(error.message))
   rmSync(join(env.OPENCODE_WEB_DIR, 'active-validation.json'), { force: true })
